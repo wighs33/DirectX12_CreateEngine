@@ -1,14 +1,14 @@
 # Pandora Engine
 
-**DirectX 12 툰 렌더링 엔진 · 씬 에디터 · 카드 도감**
+**DirectX 12 툰 렌더링 엔진 · 씬 에디터 · 카드 도감 · 그래픽스 실험실**
 
 ![Pandora Engine 에디터 · 2단 명암과 외곽선, 그림자로 그린 Luna](Docs/Readme/hero.webp)
 
 C++와 DirectX 12로 만든 툰 렌더링 엔진입니다. 판도라 IP 게임(Pandora Arena, Pandora Battle)의 캐릭터를 게임과 같은 그림체로 그리는 것이 목표입니다. 그래서 사실적인 조명 대신 2단 명암, 외곽선, 그림자처럼 툰 렌더링에 필요한 것만 담습니다.
 
-에디터의 물음표(`?`)를 누르면 그 기능이 어떤 클래스를 거쳐 움직이는지 엔진 안의 카드 도감으로 보여 줍니다. 도감과 툰 렌더링 코드는 Claude Code와 함께 작성하고 있습니다.
+에디터의 물음표(`?`)를 누르면 그 기능이 어떤 클래스를 거쳐 움직이는지 엔진 안의 카드 도감으로 보여 줍니다. 그래픽스 실험실 창에서는 깊이 테스트, MSAA, 밉맵 같은 개념 20가지를 이 엔진의 화면에서 끄고 켜 보고, 물음표로 그 개념의 면접 질문과 답을 엽니다. 도감, 툰 렌더링, 실험실 코드는 Claude Code와 함께 작성하고 있습니다.
 
-[단계별로 만든 것](#단계별로-만든-것) · [툰 렌더링](#툰-렌더링-구현) · [도감](#물음표에서-클래스-카드까지) · [코드 구조](#코드-구조) · [빌드와 실행](#빌드와-실행) · [포트폴리오 페이지](https://hyeonsik-game-portfolio.vercel.app/projects/directx12-engine/)
+[단계별로 만든 것](#단계별로-만든-것) · [툰 렌더링](#툰-렌더링-구현) · [그래픽스 실험실](#그래픽스-실험실) · [도감](#물음표에서-클래스-카드까지) · [코드 구조](#코드-구조) · [빌드와 실행](#빌드와-실행) · [포트폴리오 페이지](https://hyeonsik-game-portfolio.vercel.app/projects/directx12-engine/)
 
 ## 한눈에 보기
 
@@ -17,8 +17,9 @@ C++와 DirectX 12로 만든 툰 렌더링 엔진입니다. 판도라 IP 게임(P
 | 언어와 API | C++17, DirectX 12, HLSL(실행할 때 `D3DCompileFromFile`로 컴파일) |
 | 한 프레임 | 그림자 맵 → 2단 명암 → 외곽선 → MSAA 4배 평균 → 에디터 |
 | 에디터 | Dear ImGui와 ImGuizmo로 만든 물체 만들기 · 고르기 · 옮기기, 장면 저장, 재질별 Style 패널 |
-| 모델 | glTF 2.0을 직접 만든 리더로 읽고, 텍스처는 WIC로 읽습니다 |
-| 도감 | 카드 95장(클래스 84개), 기능 설명 16개, 단계 6개(커밋 66개) |
+| 실험실 | 그래픽스 개념 20가지를 끄고 켜는 스위치, 스위치마다 클래스 · 도감 카드 · 면접 질문 |
+| 모델 | glTF 2.0을 직접 만든 리더로 읽고, 텍스처는 WIC로 읽어 밉맵을 만듭니다 |
+| 도감 | 카드 123장(클래스 111개), 기능 설명 37개, 단계 7개(커밋 74개) |
 | 비교 | 같은 장면을 Pandora Arena 셰이더(Unity URP)로 그린 그림과 색 차이 중앙값 1\~4(0\~255) |
 
 ## 단계별로 만든 것
@@ -34,7 +35,10 @@ C++와 DirectX 12로 만든 툰 렌더링 엔진입니다. 판도라 IP 게임(P
 <tr>
 <td width="33%" valign="top"><img src="Docs/Readme/stage-3.webp" alt="3단계 화면 · 외곽선을 더한 Luna"><br><b>3단계 · 외곽선</b><br><sub>2026.11.23 – 11.24 · 커밋 6개</sub><br>뒷면을 부풀려 거리와 해상도가 달라도 같은 굵기로 보이는 외곽선</td>
 <td width="33%" valign="top"><img src="Docs/Readme/stage-4.webp" alt="4단계 화면 · 바닥에 그림자가 진 Luna"><br><b>4단계 · 그림자</b><br><sub>2026.11.24 – 11.25 · 커밋 10개</sub><br>그림자도 같은 두 단으로 끊고, MSAA 4배로 윤곽의 계단을 없앰</td>
-<td width="33%" valign="top"><img src="Docs/Readme/stage-5.webp" alt="5단계 화면 · Style 패널과 Luna"><br><b>5단계 · 스타일 저장</b><br><sub>2026.11.25 · 커밋 7개</sub><br>재질마다 그림체 값을 고쳐 저장하는 Style 패널과 Unity로 옮기는 스크립트</td>
+<td width="33%" valign="top"><img src="Docs/Readme/stage-5.webp" alt="5단계 화면 · Style 패널과 Luna"><br><b>5단계 · 스타일 저장</b><br><sub>2026.11.25 – 12.02 · 커밋 11개</sub><br>재질마다 그림체 값을 고쳐 저장하는 Style 패널과 Unity로 옮기는 스크립트</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><img src="Docs/Readme/stage-6.webp" alt="6단계 화면 · 실험실의 디버그 보기로 법선을 색으로 칠한 Luna"><br><b>6단계 · 그래픽스 실험실</b><br><sub>2026.12.02 · 커밋 4개</sub><br>깊이 테스트부터 PSO 미리 만들기까지 그래픽스 개념 20가지를 끄고 켜 보는 실험실 창과 면접 질문</td>
 </tr>
 </table>
 
@@ -90,7 +94,7 @@ float3 color = baseColor.rgb * lerp(shadeColor, 1.0f, lit) * lightColor.rgb * li
 
 ![왼쪽부터 MSAA 없음, MSAA 4배, 같은 자리를 그린 Pandora Arena 셰이더](Docs/Readme/msaa.webp)
 
-한 픽셀을 표본 네 개로 그린 뒤(`SceneTarget`) 선형 색으로 평균해 백 버퍼로 옮깁니다. 1픽셀 남짓한 외곽선에 보이던 계단이 사라집니다.
+한 픽셀을 표본 네 개로 그린 뒤(`SceneTarget`) 선형 색으로 평균해 백 버퍼로 옮깁니다. 1픽셀 남짓한 외곽선에 보이던 계단이 사라집니다. 실험실에서는 표본 수를 1, 2, 4, 8개로 바꿔 볼 수 있습니다.
 
 ### Pandora Arena와 나란히 놓고 비교
 
@@ -115,6 +119,54 @@ flowchart LR
 ```
 
 Style 패널에서 그늘색, 경계, 림라이트, 외곽선 값을 고치면 화면이 바로 바뀝니다. 저장하면 `PandoraStyle.json`에서 바꾼 줄만 달라지고, Unity 스크립트가 같은 이름의 재질에 그 값을 넣습니다. Pandora Arena 재질의 복사본으로 확인했고, 실제 게임에는 아직 넣지 않았습니다.
+
+## 그래픽스 실험실
+
+![도감의 깊이 테스트 페이지. 면접 질문과 답 아래에 스위치 값이 거쳐 가는 클래스가 순서대로 나옵니다](Docs/Readme/lab-interview.webp)
+
+<sub>실험실 창에서 Depth Test 옆의 물음표를 누르면 열리는 도감 페이지입니다.</sub>
+
+아래 막대의 `Lab`을 누르면 오른쪽에 실험실 창이 열립니다. 면접에서 자주 묻는 그래픽스 개념 20가지를 이 엔진의 장면에서 하나씩 끄고 켜 보는 창입니다. 스위치마다 클래스 하나와 도감 카드가 있고, 스위치 옆의 `?`는 그 개념의 면접 질문과 답, 스위치 값이 거쳐 가는 클래스를 차례로 보여 줍니다.
+
+<table>
+<tr>
+<td width="33%" valign="top"><img src="Docs/Readme/lab-depth-off.webp" alt="깊이 테스트를 끈 장면. Luna와 큐브, 구가 외곽선 색으로 덮였습니다"><br><sub>깊이 테스트를 끄면 물체 다음에 그린 외곽선 껍질이 물체를 덮습니다</sub></td>
+<td width="33%" valign="top"><img src="Docs/Readme/lab-mip-levels.webp" alt="GPU가 고른 밉맵 단계를 색으로 칠한 장면. 바닥이 멀어질수록 색이 바뀝니다"><br><sub>밉맵 단계를 색으로 칠하면 먼 바닥일수록 작은 그림을 읽는 것이 보입니다</sub></td>
+<td width="33%" valign="top"><img src="Docs/Readme/lab-overdraw.webp" alt="오버드로우 보기. 여러 번 칠한 곳일수록 밝습니다"><br><sub>오버드로우 보기는 한 픽셀을 칠한 횟수만큼 밝아집니다</sub></td>
+</tr>
+<tr>
+<td width="33%" valign="top"><img src="Docs/Readme/lab-instancing.webp" alt="Luna 뒤로 큐브 16,384개가 깔린 장면"><br><sub>큐브 16,384개를 그리기 명령 하나로 그립니다(인스턴싱)</sub></td>
+<td width="33%" valign="top"><img src="Docs/Readme/lab-glass-depth.webp" alt="정렬하지 않고 깊이를 남긴 유리판. 빨간 판 뒤의 판이 지워졌습니다"><br><sub>정렬하지 않고 깊이까지 남기면 앞의 판 뒤에 있는 판이 지워집니다</sub></td>
+<td width="33%" valign="top"><img src="Docs/Readme/lab-glass-sorted.webp" alt="먼 판부터 그린 유리판. 겹친 곳의 색이 섞여 비칩니다"><br><sub>먼 판부터 그리고 깊이를 남기지 않으면 겹친 곳의 색이 비칩니다</sub></td>
+</tr>
+</table>
+
+| 묶음 | 스위치 | 이어지는 면접 질문 |
+|---|---|---|
+| Depth & Culling | Depth Test | 깊이 버퍼는 무엇을 해결하나요? |
+| | Object Cull · Outline culls front faces | 백페이스 컬링은 앞뒤를 어떻게 판단하나요? |
+| | Frustum Culling · Freeze culling view | 절두체(프러스텀) 컬링은 어떻게 하나요? |
+| Camera & Matrices | Perspective · Orthographic | 원근 투영에서 w로 나누는 이유는 무엇인가요? |
+| | Near · Far | Z-fighting은 왜 생기나요? |
+| | Order | 월드 행렬은 왜 S, R, T 순서로 곱하나요? |
+| Anti-aliasing & Shadows | MSAA 1x · 2x · 4x · 8x | MSAA와 SSAA는 무엇이 다른가요? |
+| | Shadow Map · PCF (16 taps) | 섀도 매핑에서 해상도와 PCF는 무엇을 바꾸나요? |
+| | Depth Bias · Normal Bias · Slope-scaled bias | 섀도 아크네는 왜 생기고 어떻게 고치나요? |
+| Shading | Lighting | Lambert와 Blinn-Phong은 무엇이 다른가요? |
+| | Baked normal · Vertex normal | 뒤집은 껍질 외곽선이 모서리에서 끊기는 이유는 무엇인가요? |
+| | Debug View | 렌더링 버그는 어떻게 찾나요? |
+| Textures | Off · On · Show levels | 밉맵은 무엇을 해결하나요? |
+| | Filter | Bilinear, Trilinear, Anisotropic 필터링은 무엇이 다른가요? |
+| | sRGB texture read · sRGB target write | 감마 보정과 선형 공간 조명은 왜 필요한가요? |
+| Performance | Cube field · Instancing (one draw) | 드로우 콜은 왜 비싼가요? |
+| | Overdraw view · Cube field back to front | 오버드로우와 Early-Z는 무엇인가요? |
+| | GPU frame · Pixel Cost | CPU 병목과 GPU 병목은 어떻게 구분하나요? |
+| | Clear Cache · Prebuild All | 셰이더 컴파일 끊김은 왜 생기고 어떻게 줄이나요? |
+| Blending | Glass panes · Sort back to front · Write depth | 반투명 물체는 왜 정렬해서 그리나요? |
+
+큐브 16,384개를 큐브마다 따로 그리면 한 프레임의 그리기 명령이 16,419개이고, 큐브 밭을 기록하는 데 CPU 0.62 ms, 그리는 데 GPU 0.61 ms가 들었습니다. 인스턴싱하면 명령이 36개로 줄고 GPU 시간도 0.11 ms였습니다. GPU 시간은 Timestamp Query로 그림자, 장면, 실험실 물체, 합치기, UI 사이마다 시각을 찍어 잽니다. 같은 장면에서 픽셀마다 쓸모없는 계산을 더하는 Pixel Cost를 64로 올리면 GPU 프레임이 0.3 ms 안팎에서 4.43 ms로 늘어납니다.
+
+설정을 바꿔도 바로 그릴 수 있게, PSO는 셰이더 이름, 지울 면, 표본 수, 깊이, 섞기, 형식을 열쇠로 `PipelineCache`에 모아 둡니다. 처음 쓰는 설정은 그 자리에서 만드는데, 큐브 밭의 첫 PSO는 셰이더 컴파일을 합쳐 40 ms가 걸렸고 실험실 설정의 조합 322개를 미리 만드는 데는 68 ms가 걸렸습니다. 표본 수나 그림자 맵 크기처럼 GPU Resource를 다시 만들어야 하는 값은 GPU가 쉬기를 기다린 뒤 바꿉니다(`D3D12Context::ApplyLabChanges`). 텍스처는 형식을 정하지 않은(TYPELESS) Resource 하나에 sRGB로 읽는 SRV와 저장된 값 그대로 읽는 SRV를 함께 두고, 밉맵은 불러올 때 CPU에서 만듭니다.
 
 ## 물음표에서 클래스 카드까지
 
@@ -146,15 +198,17 @@ flowchart LR
     ctx --> renderer["SceneRenderer<br/>장면 그리기"]
     ctx --> imgui["ImGuiLayer<br/>편집기 그리기"]
     ctx --> editor["SceneEditor<br/>편집기"]
+    ctx --> lab["GraphicsLab<br/>실험실 스위치 20개"]
     renderer --> frame["SceneVisibility · SceneConstants<br/>ShadowCamera · ShadowMap"]
-    renderer --> passes["ShadowPass · ToonPass<br/>OutlinePass"]
+    renderer --> passes["ShadowPass · ToonPass · OutlinePass<br/>CubeFieldPass · GlassPass"]
+    renderer --> cache["PipelineCache<br/>설정마다 PSO"]
     editor --> panels["CreatePanel · HierarchyPanel<br/>InspectorPanel · StylePanel<br/>ViewportHelpBar"]
     editor --> tools["TransformGizmo · ViewportPicker<br/>EditorCameraController"]
     editor --> guide["EngineGuideWindow<br/>엔진 도감"]
 ```
 
 <details>
-<summary>묶음 22개와 카드 95장 전체 보기</summary>
+<summary>묶음 27개와 카드 123장 전체 보기</summary>
 
 | 묶음 | 카드 |
 |---|---|
@@ -165,8 +219,8 @@ flowchart LR
 | 한 프레임 그리기 | `D3D12Context` · `SceneRenderer` · `SceneVisibility` · `SceneCuller` · `SceneConstants` · `RenderStatistics` |
 | 그림자 | `ShadowPass` · `ShadowMap` · `ShadowCamera` · `ShadowSettings` |
 | 그리기 패스 | `ToonPass` · `OutlinePass` · `OutlineNormalBaker` |
-| 셰이더와 PSO | `Shader.hlsl` · `ShaderCompiler` · `D3D12RootSignature` · `D3D12Pipeline` · `VertexLayout` |
-| GPU에 올리는 재료 | `Mesh` · `GpuBuffer` · `FrameConstantBuffer` · `Texture` · `GpuTexture` · `TextureUploader` |
+| 셰이더와 PSO | `Shader.hlsl` · `ShaderCompiler` · `D3D12RootSignature` · `D3D12Pipeline` · `ShaderLibrary` · `PipelineCache` · `VertexLayout` |
+| GPU에 올리는 재료 | `Mesh` · `GpuBuffer` · `FrameConstantBuffer` · `Texture` · `GpuTexture` · `TextureUploader` · `MipChainBuilder` |
 | 모델 파일 읽기 | `ModelLoader` · `GltfModelReader` · `GltfPrimitiveReader` · `GltfFile` · `ImageLoader` |
 | 모델 | `ResourceManager` · `Model` · `PrimitiveGeometry` |
 | 툰 재질과 빛 | `Material` · `MaterialStyleLibrary` · `SceneLighting` |
@@ -179,7 +233,12 @@ flowchart LR
 | 편집기 패널 | `CreatePanel` · `HierarchyPanel` · `InspectorPanel` · `StylePanel` · `ViewportHelpBar` |
 | 엔진 도감 | `EngineGuideWindow` · `EngineGuide` · `EngineGuideReader` · `GuideNavigation` · `GuideTheme` · `GuidePictureRenderer` |
 | 도감 화면 | `GuideHelpButton` · `GuideNavigationBar` · `GuideHomePage` · `GuideCardPage` · `GuideFeaturePage` · `GuideStagePage` · `GuideCardGrid` · `GuideLinkButtons` |
-| 값만 담는 파일 | `D3D12Config` · `RenderPassContext` · `ModelData` · `MaterialStyle` · `SceneData` · `EngineGuideData` |
+| 그래픽스 실험실 | `GraphicsLab` · `CubeFieldPass` · `GlassPass` · `GpuTimer` |
+| 실험실: 깊이와 카메라 | `DepthTestSwitch` · `FaceCullSwitch` · `FrustumCullSwitch` · `ProjectionSwitch` · `ClipPlaneSwitch` · `TransformOrderSwitch` |
+| 실험실: 안티앨리어싱과 그림자 | `MsaaSwitch` · `ShadowMapSwitch` · `ShadowBiasSwitch` |
+| 실험실: 셰이딩과 텍스처 | `LightingModelSwitch` · `OutlineNormalSwitch` · `DebugViewSwitch` · `MipmapSwitch` · `TextureFilterSwitch` · `SrgbSwitch` |
+| 실험실: 성능과 섞기 | `InstancingSwitch` · `OverdrawSwitch` · `GpuTimingSwitch` · `PsoWarmupSwitch` · `TransparencySwitch` |
+| 값만 담는 파일 | `D3D12Config` · `RenderPassContext` · `ModelData` · `MaterialStyle` · `SceneData` · `EngineGuideData` · `LabValues` |
 
 </details>
 
@@ -204,6 +263,7 @@ Luna 모델은 저장소에 넣지 않았습니다(`.gitignore`). 원본 블렌�
 | `W` / `E` / `R` | 기즈모를 이동 / 회전 / 크기로 바꾸기 |
 | `Delete` | 고른 물체 지우기 |
 | `?` 버튼 | 그 기능의 도감 페이지 열기 |
+| 아래 막대의 `Lab` | 그래픽스 실험실 창 열고 닫기 |
 | 아래 막대의 `Guide` | 도감 첫 화면 열기 |
 | `Esc` | 도감 닫기 |
 
@@ -213,6 +273,7 @@ Luna 모델은 저장소에 넣지 않았습니다(`.gitignore`). 원본 블렌�
 Assets/Guide/EngineGuide.json        도감의 카드, 기능, 단계
 Assets/Styles/PandoraStyle.json      재질마다 그림체 값
 Assets/Models/TestCube/              시험용 glTF
+Assets/Textures/LabChecker.png       실험실의 체크무늬 바닥 그림
 Shader.hlsl                          화면, 외곽선, 그림자 셰이더
 Tools/Blender/                       Luna 내보내기, 관문 1 비교 렌더, 시험 큐브 만들기
 Tools/Guide/check_guide.py           도감이 코드와 git 기록에 맞는지 검사
@@ -223,11 +284,11 @@ Docs/Readme/                         이 문서의 그림
 
 ## 다음 단계
 
-6단계 그래픽스 실험실 → 7단계 스레드 → 8단계 라이브 링크 → 9단계 뼈 애니메이션 → 10단계 표정 → 11단계 방 하나 → 12단계 대화 장면 순서로 이어 갑니다.
+7단계 스레드 → 8단계 라이브 링크 → 9단계 뼈 애니메이션 → 10단계 표정 → 11단계 방 하나 → 12단계 대화 장면 순서로 이어 갑니다.
 
-6단계에서는 에디터에 실험실 창을 만들어 깊이 테스트, 컬링, MSAA, 그림자 바이어스, 조명 모델, 밉맵, sRGB, 인스턴싱, 오버드로, PSO 미리 만들기 같은 그래픽스 개념을 하나씩 끄고 켜 봅니다. 스위치마다 클래스 하나와 도감 카드가 있고, 스위치 옆의 물음표가 그 카드를 엽니다. 7단계에서는 패스마다 명령 리스트를 여러 스레드에서 기록하고, 모델과 텍스처를 뒤에서 불러옵니다. 8단계에서는 엔진 안의 TCP 서버와 블렌더 애드온을 이어, 블렌더에서 바꾼 위치와 그림체 값이 엔진 화면에 바로 보이게 합니다.
+7단계에서는 패스마다 명령 리스트를 여러 스레드에서 기록하고, 모델과 텍스처를 뒤에서 불러옵니다. 8단계에서는 엔진 안의 TCP 서버와 블렌더 애드온을 이어, 블렌더에서 바꾼 위치와 그림체 값이 엔진 화면에 바로 보이게 합니다.
 
-화면이 바뀌는 단계는 지금까지처럼 Pandora Arena의 화면과 나란히 놓고 확인한 뒤 넘어갑니다. 6단계는 스위치마다 켠 화면과 끈 화면을 찍어 이어지는 면접 질문과 함께 남기고, 7단계는 물체가 많은 장면에서 한 프레임의 CPU 시간이 줄었는지 재며, 8단계는 블렌더를 껐다 켜도 엔진이 멈추지 않고 다시 연결되는지 확인합니다.
+화면이 바뀌는 단계는 지금까지처럼 Pandora Arena의 화면과 나란히 놓고 확인한 뒤 넘어갑니다. 7단계는 물체가 많은 장면에서 한 프레임의 CPU 시간이 줄었는지 재고, 8단계는 블렌더를 껐다 켜도 엔진이 멈추지 않고 다시 연결되는지 확인합니다.
 
 ## 외부 라이브러리와 자료
 
