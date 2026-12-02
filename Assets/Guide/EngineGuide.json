@@ -4725,7 +4725,7 @@
         {
             "id": "stage-5",
             "name": "5단계 스타일 저장",
-            "date": "2026.11.25",
+            "date": "2026.11.25 – 12.02",
             "made": "재질마다 그림체 값을 화면에서 고치고 저장하는 Style 패널과, 그 파일을 Unity 재질에 넣는 스크립트를 만들었습니다. 도감에는 단계마다 커밋과 클래스를 보여 주는 화면을 더했습니다.",
             "learned": "데이터 주도 설정, 실행 중에 값 바꾸기, 파일을 안전하게 바꿔 쓰기",
             "checked": "저장하면 바꾼 줄만 달라지고 다시 켜도 같은 화면입니다. 다섯 재질의 값을 바꾼 파일을 Pandora Arena 재질의 복사본에 가져와, 같은 값의 엔진 화면과 색 차이의 중앙값이 1~4입니다(0~255). 실제 Arena 프로젝트에는 아직 넣지 않았습니다.",
@@ -4736,7 +4736,25 @@
                 { "hash": "be5a289", "title": "읽지 못한 그림체 파일을 덮어쓰지 않게 하기", "cards": [] },
                 { "hash": "f99a14d", "title": "창 끝에 걸친 카드 그림이 빈 Scissor Rect를 보내지 않게 하기", "cards": [] },
                 { "hash": "05bf4fd", "title": "도감에 그림체 카드 4장과 물음표 추가", "cards": [] },
-                { "hash": "4f2b5d3", "title": "도감에 단계마다 커밋과 클래스를 보여 주는 화면 추가", "cards": ["guide-stage-page","guide-link-buttons"] }
+                { "hash": "4f2b5d3", "title": "도감에 단계마다 커밋과 클래스를 보여 주는 화면 추가", "cards": ["guide-stage-page","guide-link-buttons"] },
+                { "hash": "0260055", "title": "도감이 코드와 git 기록에 맞는지 검사하는 도구 추가", "cards": [] },
+                { "hash": "c03abde", "title": "README에 엔진 소개와 설명 그림 추가", "cards": [] },
+                { "hash": "a17618f", "title": "README와 도감의 용어를 툰 렌더링·베이크·T 포즈로 바꾸기", "cards": [] },
+                { "hash": "b053520", "title": "README의 다음 단계에 스레드와 라이브 링크 넣기", "cards": [] }
+            ]
+        },
+        {
+            "id": "stage-6",
+            "name": "6단계 그래픽스 실험실",
+            "date": "2026.12.02",
+            "made": "아래 막대의 Lab 버튼으로 여는 실험실 창에 그래픽스 개념 20가지를 끄고 켜는 스위치를 만들었습니다. 깊이 테스트, 면 컬링, 절두체 컬링, 투영, near와 far, 행렬 곱의 순서, MSAA 표본 수, 그림자 맵 해상도와 PCF, 그림자 바이어스, 조명 모델, 외곽선 방향, 디버그 보기, 밉맵, 텍스처 필터, sRGB, 인스턴싱, 오버드로우, GPU 시간, PSO 미리 만들기, 반투명 정렬입니다. 스위치마다 클래스와 카드가 있고, 옆의 물음표가 면접 질문과 답을 엽니다.",
+            "learned": "설정을 열쇠로 PSO 캐시하기, GPU가 쉴 때 Resource 다시 만들기, 루트 상수, TYPELESS 텍스처와 sRGB 뷰, CPU에서 만든 밉맵과 SampleGrad, Timestamp Query와 Readback 버퍼, SV_InstanceID 인스턴싱, 알파 섞기와 정렬",
+            "checked": "스위치마다 켠 화면과 끈 화면을 찍어 차이를 확인했습니다. 큐브 16,384개를 따로 그리면 명령이 16,419개이고 큐브 밭의 GPU 시간이 0.61 ms였고, 인스턴싱하면 명령 36개에 0.11 ms였습니다. 큐브 밭을 켠 장면에서 Pixel Cost 64는 GPU 프레임을 0.3 ms 안팎에서 4.43 ms로 늘렸습니다. 첫 PSO는 40 ms, 캐시를 비운 뒤 다시 만든 PSO는 12 ms가 걸렸고, 322개를 미리 만드는 데 68 ms가 걸렸습니다. 물음표가 여는 기능 21개가 모두 도감에 있는지 검사하고, 깊이 테스트와 절두체 컬링의 물음표로 면접 질문 페이지가 열리는 것을 화면에서 확인했습니다.",
+            "commits": [
+                { "hash": "72b284e", "title": "README의 다음 단계 앞에 그래픽스 실험실 넣기", "cards": [] },
+                { "hash": "4235844", "title": "그래픽스 실험실 창과 스위치 20개 추가", "cards": ["graphics-lab","cube-field-pass","glass-pass","gpu-timer","depth-test-switch","face-cull-switch","frustum-cull-switch","projection-switch","clip-plane-switch","transform-order-switch","msaa-switch","shadow-map-switch","shadow-bias-switch","lighting-model-switch","outline-normal-switch","debug-view-switch","mipmap-switch","texture-filter-switch","srgb-switch","instancing-switch","overdraw-switch","gpu-timing-switch","pso-warmup-switch","transparency-switch","shader-library","pipeline-cache","mip-chain-builder","lab-values"] },
+                { "hash": "69c7fbd", "title": "도감에 실험실 카드 28장과 면접 질문 추가", "cards": [] },
+                { "hash": "f15c5a6", "title": "README에 그래픽스 실험실과 6단계 넣기", "cards": [] }
             ]
         }
     ]
