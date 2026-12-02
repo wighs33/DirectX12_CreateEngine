@@ -1,6 +1,7 @@
 #pragma once
 
 #include "FrameConstantBuffer.h"
+#include "LabValues.h"
 #include "Material.h"
 #include "SceneLighting.h"
 
@@ -29,12 +30,16 @@ public:
         std::size_t objectCount,
         std::size_t materialCount);
 
+    // 그림자 맵 한 변의 칸 수와 실험실 값도 함께 씁니다.
     void WriteFrame(
         UINT frameIndex,
         const SceneLighting& lighting,
         const Camera& camera,
         const ShadowCamera& shadowCamera,
-        const DirectX::XMMATRIX& viewProjectionMatrix);
+        const DirectX::XMMATRIX& viewProjectionMatrix,
+        UINT shadowResolution,
+        const LabShaderValues& lab,
+        bool isSrgbTarget);
     void WriteObject(
         UINT frameIndex,
         std::size_t objectIndex,
@@ -79,6 +84,19 @@ private:
         // 그림자 맵 한 칸의 UV 크기입니다.
         float shadowTexelUv;
         float padding;
+        // 실험실 스위치가 고른 값과, 깊이를 거리로 되돌릴 때 쓰는 카메라 값입니다.
+        UINT lightingModel;
+        UINT debugView;
+        UINT textureFilter;
+        UINT mipmapMode;
+        float specularPower;
+        UINT pixelCost;
+        UINT shadowFilter;
+        UINT outlineNormalSource;
+        float cameraNear;
+        float cameraFar;
+        UINT isOrthographic;
+        UINT srgbTarget;
     };
 
     // Object와 재질마다 한 칸, 빛과 카메라는 Frame마다 한 칸을 사용합니다.

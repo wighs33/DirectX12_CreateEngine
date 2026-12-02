@@ -40,6 +40,11 @@ const DirectX::XMFLOAT3& Transform::GetScale() const
 
 DirectX::XMMATRIX Transform::GetWorldMatrix() const
 {
+    return GetWorldMatrix(TransformOrder::ScaleRotateTranslate);
+}
+
+DirectX::XMMATRIX Transform::GetWorldMatrix(TransformOrder order) const
+{
     const DirectX::XMMATRIX scaleMatrix = DirectX::XMMatrixScaling(
         scale_.x,
         scale_.y,
@@ -56,8 +61,26 @@ DirectX::XMMATRIX Transform::GetWorldMatrix() const
         position_.y,
         position_.z);
 
-    // 현재 row-vector 흐름에서 Vertex에 Scale -> Rotation -> Translation 순서로 적용합니다.
+    // row-vector 흐름에서는 왼쪽 행렬이 Vertex에 먼저 적용됩니다.
+    // 크기 -> 회전 -> 위치여야 제자리에서 크기와 방향을 정한 뒤 옮겨집니다.
+    DirectX::XMMATRIX first = scaleMatrix;
+    DirectX::XMMATRIX second = rotationMatrix;
+    DirectX::XMMATRIX third = translationMatrix;
+    if (order == TransformOrder::TranslateRotateScale)
+    {
+        // 먼저 옮기면 회전이 원점을 축으로 물체를 공전시키고 크기가 위치까지 늘립니다.
+        first = translationMatrix;
+        second = rotationMatrix;
+        third = scaleMatrix;
+    }
+    else if (order == TransformOrder::RotateTranslateScale)
+    {
+        // 마지막에 크기를 바꾸면 회전한 축이 아니라 월드 축으로 늘어나 모양이 비틀립니다.
+        first = rotationMatrix;
+        second = translationMatrix;
+        third = scaleMatrix;
+    }
     return DirectX::XMMatrixMultiply(
-        DirectX::XMMatrixMultiply(scaleMatrix, rotationMatrix),
-        translationMatrix);
+        DirectX::XMMatrixMultiply(first, second),
+        third);
 }

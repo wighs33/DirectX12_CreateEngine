@@ -12,9 +12,10 @@ namespace
     constexpr float InspectorPanelHeight = 205.0f;
     constexpr float GizmoToolbarWidth = 320.0f;
     constexpr float GizmoToolbarHeight = 46.0f;
-    constexpr float ViewportHelpWidth = 608.0f;
+    constexpr float ViewportHelpWidth = 680.0f;
     constexpr float ViewportHelpHeight = 36.0f;
     constexpr float MinimumPanelHeight = 100.0f;
+    constexpr float LabWindowWidth = 340.0f;
 
     float GetRightPanelX()
     {
@@ -124,6 +125,25 @@ EditorLayout::Rect EditorLayout::GetViewportHelpBar()
             viewport->WorkPos.y + viewport->WorkSize.y -
                 ViewportHelpHeight - PanelMargin),
         ImVec2(ViewportHelpWidth, ViewportHelpHeight)
+    };
+}
+
+EditorLayout::Rect EditorLayout::GetLabWindow()
+{
+    const ImGuiViewport* const viewport = ImGui::GetMainViewport();
+    return
+    {
+        ImVec2(
+            (std::max)(
+                viewport->WorkPos.x + PanelMargin,
+                viewport->WorkPos.x + viewport->WorkSize.x -
+                    LabWindowWidth - PanelMargin),
+            viewport->WorkPos.y + PanelMargin),
+        ImVec2(
+            LabWindowWidth,
+            (std::max)(
+                MinimumPanelHeight,
+                viewport->WorkSize.y - ViewportHelpHeight - PanelMargin * 3.0f))
     };
 }
 

@@ -42,6 +42,7 @@ public:
 
     // 이미 등록하거나 읽은 모델이 없으면 nullptr을 반환합니다.
     Model* FindModel(const std::string& id);
+    const Model* FindModel(const std::string& id) const;
 
     // 모든 Texture의 SRV가 들어 있는 Heap입니다.
     TextureHeap& GetTextureHeap();
@@ -64,6 +65,8 @@ private:
 
     bool CreateWhiteTexture();
     bool CreatePrimitiveModels();
+    // 같은 Texture를 sRGB로 읽는 칸과 그대로 읽는 칸을 나란히 만듭니다.
+    bool AddTextureViews(Texture& texture);
     // Texture가 없거나 읽지 못한 재질은 흰색 Texture를 써서 정점 색만 보이게 합니다.
     const Texture& GetMaterialTexture(const ModelMaterialData& material);
 

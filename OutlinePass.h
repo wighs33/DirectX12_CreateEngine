@@ -2,28 +2,18 @@
 
 #include "D3D12Pipeline.h"
 
-#include <d3d12.h>
-
-class D3D12RootSignature;
+struct LabRenderState;
 struct RenderPassContext;
 
 // 보이는 물체의 뒷면을 부풀려 테두리를 그립니다.
 class OutlinePass final
 {
 public:
-    OutlinePass() = default;
-    ~OutlinePass() = default;
+    OutlinePass() = delete;
 
-    OutlinePass(const OutlinePass&) = delete;
-    OutlinePass& operator=(const OutlinePass&) = delete;
+    // 실험실 설정에 맞는 PSO 설정입니다. PSO를 미리 만들어 둘 때도 씁니다.
+    static PipelineSettings CreatePipelineSettings(const LabRenderState& lab);
 
-    bool Initialize(
-        ID3D12Device* device,
-        const D3D12RootSignature& rootSignature);
-
-    // 물체를 그린 뒤에 부르면 안쪽에 가려진 선은 깊이 비교에서 지워집니다.
-    void Draw(const RenderPassContext& context) const;
-
-private:
-    D3D12Pipeline pipeline_;
+    // 외곽선을 켠 재질의 조각만 그립니다.
+    static void Draw(const RenderPassContext& context);
 };

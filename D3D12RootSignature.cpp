@@ -70,8 +70,18 @@ bool D3D12RootSignature::Initialize(ID3D12Device* device)
     shadowParameter.DescriptorTable.pDescriptorRanges = &shadowRange;
     shadowParameter.ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
 
-    // 변하지 않는 Sampler 두 개를 Root Signature에 직접 포함합니다.
-    D3D12_STATIC_SAMPLER_DESC staticSamplers[2]{};
+    // 여섯 번째 Parameter는 Buffer 없이 Root Signature에 값을 바로 담는 register(b3)입니다.
+    // 실험실의 큐브 밭과 유리판이 그리기마다 자리와 색을 바꿀 때 씁니다.
+    D3D12_ROOT_PARAMETER& labDrawParameter =
+        rootParameters[static_cast<UINT>(RootParameter::LabDraw)];
+    labDrawParameter.ParameterType = D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS;
+    labDrawParameter.Constants.ShaderRegister = 3;
+    labDrawParameter.Constants.RegisterSpace = 0;
+    labDrawParameter.Constants.Num32BitValues = LabDrawValueCount;
+    labDrawParameter.ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
+
+    // 변하지 않는 Sampler를 Root Signature에 직접 포함합니다.
+    D3D12_STATIC_SAMPLER_DESC staticSamplers[6]{};
 
     // register(s0)은 재질의 Texture를 부드럽게 읽습니다.
     D3D12_STATIC_SAMPLER_DESC& staticSampler = staticSamplers[0];
@@ -101,7 +111,33 @@ bool D3D12RootSignature::Initialize(ID3D12Device* device)
     shadowSampler.BorderColor = D3D12_STATIC_BORDER_COLOR_OPAQUE_WHITE;
     shadowSampler.ShaderRegister = 1;
 
-    // [10단계] WVP Root CBV와 Texture SRV, 그림자 맵 SRV, Static Sampler를 사용하는 Root Signature를 정의합니다.
+    // register(s2~s4)는 실험실에서 고르는 다른 필터입니다. s0이 Trilinear입니다.
+    // s2 Point : 가장 가까운 칸 하나만 읽습니다.
+    D3D12_STATIC_SAMPLER_DESC& pointSampler = staticSamplers[2];
+    pointSampler = staticSampler;
+    pointSampler.Filter = D3D12_FILTER_MIN_MAG_MIP_POINT;
+    pointSampler.ShaderRegister = 2;
+
+    // s3 Bilinear : 이웃한 네 칸을 섞지만 밉맵 단계 사이는 섞지 않습니다.
+    D3D12_STATIC_SAMPLER_DESC& bilinearSampler = staticSamplers[3];
+    bilinearSampler = staticSampler;
+    bilinearSampler.Filter = D3D12_FILTER_MIN_MAG_LINEAR_MIP_POINT;
+    bilinearSampler.ShaderRegister = 3;
+
+    // s4 Anisotropic : 비스듬히 누운 면에서 한쪽으로 길쭉한 영역을 여러 번 읽어 섞습니다.
+    D3D12_STATIC_SAMPLER_DESC& anisotropicSampler = staticSamplers[4];
+    anisotropicSampler = staticSampler;
+    anisotropicSampler.Filter = D3D12_FILTER_ANISOTROPIC;
+    anisotropicSampler.MaxAnisotropy = 16;
+    anisotropicSampler.ShaderRegister = 4;
+
+    // s5 : 실험실에서 PCF를 끄면 그림자 맵의 한 칸과만 견줍니다. s1은 이웃한 네 칸의 결과를 섞습니다.
+    D3D12_STATIC_SAMPLER_DESC& shadowPointSampler = staticSamplers[5];
+    shadowPointSampler = shadowSampler;
+    shadowPointSampler.Filter = D3D12_FILTER_COMPARISON_MIN_MAG_MIP_POINT;
+    shadowPointSampler.ShaderRegister = 5;
+
+    // [10단계] WVP Root CBV와 Texture SRV, 그림자 맵 SRV, 실험실 상수, Static Sampler를 사용하는 Root Signature를 정의합니다.
     // Root Signature : Shader가 외부 Resource에 접근할 때 사용할 Resource Binding 구조와 규칙을 정의하는 객체
     D3D12_ROOT_SIGNATURE_DESC description{};
     description.NumParameters = _countof(rootParameters);

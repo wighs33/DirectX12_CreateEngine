@@ -122,7 +122,8 @@ bool ViewportPicker::CreateRay(
         return false;
     }
 
-    ray.origin = camera.GetPosition();
+    // 직교 투영에서는 광선이 모두 나란하므로 카메라 자리가 아니라 가까운 면의 그 점에서 출발합니다.
+    DirectX::XMStoreFloat3(&ray.origin, worldNearPoint);
     DirectX::XMStoreFloat3(
         &ray.direction,
         DirectX::XMVector3Normalize(rayDirection));

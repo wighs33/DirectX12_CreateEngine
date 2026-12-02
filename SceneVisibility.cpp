@@ -6,10 +6,11 @@
 void SceneVisibility::Collect(
     const Scene& scene,
     const DirectX::XMMATRIX& cameraViewProjection,
-    const DirectX::XMMATRIX& lightViewProjection)
+    const DirectX::XMMATRIX& lightViewProjection,
+    bool isCullingEnabled)
 {
-    cameraCuller_.Collect(scene, cameraViewProjection);
-    lightCuller_.Collect(scene, lightViewProjection);
+    cameraCuller_.Collect(scene, cameraViewProjection, isCullingEnabled);
+    lightCuller_.Collect(scene, lightViewProjection, isCullingEnabled);
     MergeObjects();
 }
 

@@ -59,12 +59,10 @@ Texture* ResourceManager::LoadTexture(const std::wstring& filePath)
         return nullptr;
     }
 
-    UINT slot = 0;
-    if (!textureHeap_.Add(device_, *texture, slot))
+    if (!AddTextureViews(*texture))
     {
         return nullptr;
     }
-    texture->SetDescriptorSlot(slot);
 
     Texture* const texturePointer = texture.get();
     textures_.emplace(filePath, std::move(texture));
@@ -155,6 +153,12 @@ Model* ResourceManager::FindModel(const std::string& id)
     return cachedModel == models_.end() ? nullptr : cachedModel->second.get();
 }
 
+const Model* ResourceManager::FindModel(const std::string& id) const
+{
+    const auto cachedModel = models_.find(id);
+    return cachedModel == models_.end() ? nullptr : cachedModel->second.get();
+}
+
 TextureHeap& ResourceManager::GetTextureHeap()
 {
     return textureHeap_;
@@ -182,25 +186,35 @@ bool ResourceManager::CreateWhiteTexture()
     whiteImage.height = 1;
     whiteImage.pixels.assign(ImageData::BytesPerPixel, 255);
 
-    UINT slot = 0;
-    if (!whiteTexture_.CreateFromImage(
+    return whiteTexture_.CreateFromImage(
             device_,
             *commandContext_,
-            whiteImage) ||
-        !textureHeap_.Add(device_, whiteTexture_, slot))
-    {
-        return false;
-    }
-
-    whiteTexture_.SetDescriptorSlot(slot);
-    return true;
+            whiteImage) &&
+        AddTextureViews(whiteTexture_);
 }
 
 bool ResourceManager::CreatePrimitiveModels()
 {
+    // 실험실의 체크무늬 바닥은 밉맵과 필터를 견주는 데 씁니다. 그림이 없으면 흰 바닥이 됩니다.
     return AddModel("Cube", PrimitiveGeometry::CreateCube()) != nullptr &&
         AddModel("Sphere", PrimitiveGeometry::CreateSphere()) != nullptr &&
-        AddModel("Plane", PrimitiveGeometry::CreatePlane()) != nullptr;
+        AddModel("Plane", PrimitiveGeometry::CreatePlane()) != nullptr &&
+        AddModel("CheckerFloor", PrimitiveGeometry::CreateCheckerFloor()) != nullptr;
+}
+
+bool ResourceManager::AddTextureViews(Texture& texture)
+{
+    // TextureHeap은 칸을 차례로 채우므로 그대로 읽는 칸은 sRGB 칸의 바로 다음 칸이 됩니다.
+    UINT srgbSlot = 0;
+    UINT linearSlot = 0;
+    if (!textureHeap_.Add(device_, texture, true, srgbSlot) ||
+        !textureHeap_.Add(device_, texture, false, linearSlot))
+    {
+        return false;
+    }
+
+    texture.SetDescriptorSlot(srgbSlot);
+    return true;
 }
 
 const Texture& ResourceManager::GetMaterialTexture(

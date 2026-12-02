@@ -11,6 +11,8 @@ struct GpuTextureDescription
     DXGI_FORMAT format = DXGI_FORMAT_UNKNOWN;
     // 한 픽셀에 둘 표본의 수입니다.
     UINT sampleCount = 1;
+    // 밉맵까지 합친 그림의 단계 수입니다.
+    UINT16 mipLevels = 1;
     // 그릴 대상이나 깊이로 쓸 때 필요한 표시입니다.
     D3D12_RESOURCE_FLAGS flags = D3D12_RESOURCE_FLAG_NONE;
     D3D12_RESOURCE_STATES initialState = D3D12_RESOURCE_STATE_COMMON;

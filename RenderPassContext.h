@@ -6,10 +6,12 @@
 
 #include <vector>
 
+class PipelineCache;
 class RenderStatistics;
 class SceneConstants;
 class ShadowMap;
 class TextureHeap;
+struct LabRenderState;
 
 // 한 Frame 동안 모든 패스가 함께 쓰는 것을 모은 묶음입니다.
 struct RenderPassContext
@@ -22,4 +24,7 @@ struct RenderPassContext
     const TextureHeap& textureHeap;
     const ShadowMap& shadowMap;
     RenderStatistics& statistics;
+    // 패스는 실험실 설정에 맞는 PSO를 여기서 꺼냅니다. 처음 쓰는 설정이면 이때 만듭니다.
+    PipelineCache& pipelines;
+    const LabRenderState& lab;
 };

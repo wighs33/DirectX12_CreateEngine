@@ -22,6 +22,19 @@ bool GpuBuffer::CreateUpload(
         buffer);
 }
 
+bool GpuBuffer::CreateReadback(
+    ID3D12Device* device,
+    UINT64 size,
+    ComPtr<ID3D12Resource>& buffer)
+{
+    return Create(
+        device,
+        D3D12_HEAP_TYPE_READBACK,
+        D3D12_RESOURCE_STATE_COPY_DEST,
+        size,
+        buffer);
+}
+
 bool GpuBuffer::CreateDefault(
     ID3D12Device* device,
     D3D12CommandContext& commandContext,

@@ -13,10 +13,12 @@ class Scene;
 class SceneVisibility final
 {
 public:
+    // isCullingEnabled가 false이면 두 목록 모두 장면의 물체를 전부 담습니다.
     void Collect(
         const Scene& scene,
         const DirectX::XMMATRIX& cameraViewProjection,
-        const DirectX::XMMATRIX& lightViewProjection);
+        const DirectX::XMMATRIX& lightViewProjection,
+        bool isCullingEnabled);
 
     // 화면에 그릴 물체입니다.
     const std::vector<VisibleObject>& GetCameraObjects() const;

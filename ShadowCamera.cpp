@@ -9,7 +9,10 @@
 #include <algorithm>
 #include <cmath>
 
-void ShadowCamera::Update(const Scene& scene, const Camera& camera)
+void ShadowCamera::Update(
+    const Scene& scene,
+    const Camera& camera,
+    UINT resolution)
 {
     AABB bounds;
     if (!CalculateSceneBounds(scene, bounds))
@@ -34,7 +37,7 @@ void ShadowCamera::Update(const Scene& scene, const Camera& camera)
     radius = (std::max)(
         ShadowSettings::MinimumRadius,
         std::ceil(radius / ShadowSettings::RadiusStep) * ShadowSettings::RadiusStep);
-    texelSize_ = radius * 2.0f / static_cast<float>(ShadowSettings::Resolution);
+    texelSize_ = radius * 2.0f / static_cast<float>(resolution);
 
     // 빛의 방향을 앞으로 삼아 장면을 빛이 보는 축으로 돌립니다.
     const DirectX::XMVECTOR direction = DirectX::XMVector3Normalize(

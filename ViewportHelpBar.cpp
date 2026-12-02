@@ -2,11 +2,12 @@
 
 #include "EditorLayout.h"
 #include "EngineGuideWindow.h"
+#include "GraphicsLab.h"
 #include "GuideHelpButton.h"
 
 #include "imgui.h"
 
-void ViewportHelpBar::Draw(EngineGuideWindow& guideWindow)
+void ViewportHelpBar::Draw(EngineGuideWindow& guideWindow, GraphicsLab& lab)
 {
     EditorLayout::BeginPanelWithoutTitle(
         "Viewport Help",
@@ -18,6 +19,24 @@ void ViewportHelpBar::Draw(EngineGuideWindow& guideWindow)
     DrawItem("Shadow", "feature-shadow", guideWindow);
     DrawItem("Outline", "feature-outline", guideWindow);
     DrawItem("MSAA", "feature-msaa", guideWindow);
+
+    // 실험실 창을 열고 닫습니다. 열려 있으면 버튼을 밝게 칠합니다.
+    const bool isLabOpen = lab.IsOpen();
+    if (isLabOpen)
+    {
+        ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyleColorVec4(ImGuiCol_ButtonActive));
+    }
+    if (ImGui::SmallButton("Lab"))
+    {
+        lab.Toggle();
+    }
+    if (isLabOpen)
+    {
+        ImGui::PopStyleColor();
+    }
+    GuideHelpButton::Draw(guideWindow, "feature-lab");
+    ImGui::SameLine();
+
     if (ImGui::SmallButton("Guide"))
     {
         guideWindow.OpenHome();

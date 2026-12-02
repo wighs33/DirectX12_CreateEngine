@@ -30,6 +30,25 @@ void Camera::SetAspectRatio(float aspectRatio)
     }
 }
 
+void Camera::SetPerspective(float fieldOfViewDegrees)
+{
+    isOrthographic_ = false;
+    fieldOfViewDegrees_ = std::max(1.0f, std::min(fieldOfViewDegrees, 170.0f));
+}
+
+void Camera::SetOrthographic(float viewHeight)
+{
+    isOrthographic_ = true;
+    orthographicHeight_ = std::max(0.01f, viewHeight);
+}
+
+void Camera::SetClipPlanes(float nearPlane, float farPlane)
+{
+    // 가까운 면은 0보다 커야 하고, 먼 면은 가까운 면보다 멀어야 투영 행렬을 만들 수 있습니다.
+    nearPlane_ = std::max(1.0e-6f, nearPlane);
+    farPlane_ = std::max(nearPlane_ * 1.001f, farPlane);
+}
+
 void Camera::MoveForward(float distance)
 {
     DirectX::XMVECTOR position = DirectX::XMLoadFloat3(&position_);
@@ -85,6 +104,21 @@ float Camera::GetAspectRatio() const
     return aspectRatio_;
 }
 
+float Camera::GetNearPlane() const
+{
+    return nearPlane_;
+}
+
+float Camera::GetFarPlane() const
+{
+    return farPlane_;
+}
+
+bool Camera::IsOrthographic() const
+{
+    return isOrthographic_;
+}
+
 DirectX::XMVECTOR Camera::GetForwardVector() const
 {
     // Yaw 0, Pitch 0에서 기존 시선인 +Z를 바라보는 Left-Handed Forward를 만듭니다.
@@ -110,11 +144,20 @@ DirectX::XMMATRIX Camera::GetViewMatrix() const
 
 DirectX::XMMATRIX Camera::GetProjectionMatrix() const
 {
+    if (isOrthographic_)
+    {
+        return DirectX::XMMatrixOrthographicLH(
+            orthographicHeight_ * aspectRatio_,
+            orthographicHeight_,
+            nearPlane_,
+            farPlane_);
+    }
+
     return DirectX::XMMatrixPerspectiveFovLH(
-        DirectX::XMConvertToRadians(45.0f),
+        DirectX::XMConvertToRadians(fieldOfViewDegrees_),
         aspectRatio_,
-        0.1f,
-        100.0f);
+        nearPlane_,
+        farPlane_);
 }
 
 void Camera::UpdateAnglesFromTarget()

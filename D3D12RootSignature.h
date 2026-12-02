@@ -16,6 +16,8 @@ enum class RootParameter : UINT
     Material,
     // t1 : 빛에서 본 깊이
     ShadowMap,
+    // b3 : 실험실이 장면 밖의 물체를 그릴 때 그리기마다 바꾸는 값 8개
+    LabDraw,
     Count
 };
 
@@ -23,6 +25,9 @@ enum class RootParameter : UINT
 class D3D12RootSignature final
 {
 public:
+    // LabDraw 칸에 바로 담는 32비트 값의 수입니다. Shader의 LabDrawBuffer와 크기가 같습니다.
+    static constexpr UINT LabDrawValueCount = 8;
+
     D3D12RootSignature() = default;
     ~D3D12RootSignature() = default;
 

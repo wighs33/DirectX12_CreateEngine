@@ -1,6 +1,7 @@
 #include "SceneEditor.h"
 
 #include "Camera.h"
+#include "GraphicsLab.h"
 #include "HierarchyPanel.h"
 #include "Input.h"
 #include "InspectorPanel.h"
@@ -28,12 +29,16 @@ void SceneEditor::Initialize(
     HWND window,
     Scene& scene,
     Camera& camera,
-    ResourceManager& resourceManager)
+    ResourceManager& resourceManager,
+    GraphicsLab& lab,
+    const LabReadings& readings)
 {
     window_ = window;
     scene_ = &scene;
     camera_ = &camera;
     resourceManager_ = &resourceManager;
+    lab_ = &lab;
+    labReadings_ = &readings;
 
     guideWindow_.Initialize(GetGuideFilePath());
     createPanel_.Initialize();
@@ -47,7 +52,7 @@ void SceneEditor::Update(float deltaTime, const D3D12_VIEWPORT& viewport)
     gizmo_.ProcessHotkeys(cameraController_.IsLooking());
 
     // UI 편집을 처리한 뒤 삭제로 Selection을 정리하고 마지막에 Gizmo를 갱신합니다.
-    DrawPanels();
+    DrawPanels(viewport);
     selection_.ProcessDeleteRequest(*scene_);
     gizmo_.Draw(
         selection_.GetSelected(*scene_),
@@ -75,7 +80,7 @@ void SceneEditor::ProcessDeleteHotkey()
     }
 }
 
-void SceneEditor::DrawPanels()
+void SceneEditor::DrawPanels(const D3D12_VIEWPORT& viewport)
 {
     gizmo_.DrawToolbar(guideWindow_);
     createPanel_.Draw(*scene_, *resourceManager_, selection_, guideWindow_);
@@ -86,7 +91,14 @@ void SceneEditor::DrawPanels()
         selection_,
         resourceManager_->GetStyles(),
         guideWindow_);
-    ViewportHelpBar::Draw(guideWindow_);
+    ViewportHelpBar::Draw(guideWindow_, *lab_);
+    lab_->Draw(
+        guideWindow_,
+        *labReadings_,
+        *scene_,
+        *resourceManager_,
+        *camera_,
+        viewport);
     guideWindow_.Draw();
 }
 

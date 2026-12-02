@@ -5,7 +5,8 @@
 
 void SceneCuller::Collect(
     const Scene& scene,
-    const DirectX::XMMATRIX& viewProjectionMatrix)
+    const DirectX::XMMATRIX& viewProjectionMatrix,
+    bool isCullingEnabled)
 {
     // GPU 업로드용 Transpose Matrix가 아닌 CPU 원본 ViewProjection으로 Frame당 한 번 갱신합니다.
     frustum_.Update(viewProjectionMatrix);
@@ -22,7 +23,7 @@ void SceneCuller::Collect(
             continue;
         }
 
-        if (!frustum_.Intersects(gameObject.GetWorldBounds()))
+        if (isCullingEnabled && !frustum_.Intersects(gameObject.GetWorldBounds()))
         {
             ++culledObjectCount_;
             continue;

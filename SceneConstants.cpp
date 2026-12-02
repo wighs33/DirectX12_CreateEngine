@@ -22,7 +22,10 @@ void SceneConstants::WriteFrame(
     const SceneLighting& lighting,
     const Camera& camera,
     const ShadowCamera& shadowCamera,
-    const DirectX::XMMATRIX& viewProjectionMatrix)
+    const DirectX::XMMATRIX& viewProjectionMatrix,
+    UINT shadowResolution,
+    const LabShaderValues& lab,
+    bool isSrgbTarget)
 {
     FrameConstants constants{};
     constants.lighting = lighting.CreateConstants();
@@ -34,11 +37,25 @@ void SceneConstants::WriteFrame(
     DirectX::XMStoreFloat4x4(
         &constants.lightViewProjection,
         DirectX::XMMatrixTranspose(shadowCamera.GetViewProjectionMatrix()));
-    constants.shadowDepthBias =
-        ShadowSettings::DepthBias * shadowCamera.GetTexelSize();
-    constants.shadowNormalBias =
-        ShadowSettings::NormalBias * shadowCamera.GetTexelSize();
-    constants.shadowTexelUv = 1.0f / static_cast<float>(ShadowSettings::Resolution);
+    // 실험실의 그림자 바이어스 배수를 곱합니다. 기본은 1배입니다.
+    constants.shadowDepthBias = ShadowSettings::DepthBias *
+        lab.shadowDepthBiasScale * shadowCamera.GetTexelSize();
+    constants.shadowNormalBias = ShadowSettings::NormalBias *
+        lab.shadowNormalBiasScale * shadowCamera.GetTexelSize();
+    constants.shadowTexelUv = 1.0f / static_cast<float>(shadowResolution);
+
+    constants.lightingModel = lab.lightingModel;
+    constants.debugView = lab.debugView;
+    constants.textureFilter = lab.textureFilter;
+    constants.mipmapMode = lab.mipmapMode;
+    constants.specularPower = lab.specularPower;
+    constants.pixelCost = lab.pixelCost;
+    constants.shadowFilter = lab.shadowFilter;
+    constants.outlineNormalSource = lab.outlineNormalSource;
+    constants.cameraNear = camera.GetNearPlane();
+    constants.cameraFar = camera.GetFarPlane();
+    constants.isOrthographic = camera.IsOrthographic() ? 1u : 0u;
+    constants.srgbTarget = isSrgbTarget ? 1u : 0u;
     frameConstants_.Write(frameIndex, 0, &constants);
 }
 

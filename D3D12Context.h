@@ -4,7 +4,10 @@
 #include "D3D12CommandContext.h"
 #include "D3D12DeviceResources.h"
 #include "D3D12SwapChain.h"
+#include "GpuTimer.h"
+#include "GraphicsLab.h"
 #include "ImGuiLayer.h"
+#include "LabValues.h"
 #include "RenderStatistics.h"
 #include "ResourceManager.h"
 #include "Scene.h"
@@ -34,13 +37,15 @@ public:
     bool RenderFrame();
 
 private:
-    // 장면을 BackBuffer로 옮기고 그 위에 편집 화면을 그릴 수 있게 합니다.
-    void ResolveScene(
-        ID3D12GraphicsCommandList* commandList,
-        ID3D12Resource* backBuffer);
     void RenderEditor(
         ID3D12GraphicsCommandList* commandList,
         UINT frameIndex);
+
+    // 실험실에서 바꾼 값 중 GPU Resource나 PSO를 다시 만들어야 하는 것을 GPU가 쉬는 사이에 반영합니다.
+    void ApplyLabChanges();
+
+    // 실험실 창이 그림자 맵을 그릴 수 있게 ImGui의 칸에 SRV를 만듭니다.
+    void ShowShadowMapInLab();
 
     // Camera는 Scene을 바라보는 View Matrix만 제공하며 GameObject와 별도로 유지합니다.
     Camera camera_;
@@ -48,6 +53,8 @@ private:
     D3D12DeviceResources deviceResources_;
     D3D12SwapChain swapChain_;
     SceneTarget sceneTarget_;
+    UINT width_ = 0;
+    UINT height_ = 0;
 
     // ResourceManager는 공유 Texture와 Model의 수명, 그리고 Texture를 연결할 SRV Heap을 소유합니다.
     // Scene보다 먼저 생성하고 나중에 파괴하여 GameObject의 비소유 Model 포인터를 안전하게 유지합니다.
@@ -55,6 +62,11 @@ private:
     Scene scene_;
     SceneRenderer sceneRenderer_;
     RenderStatistics statistics_;
+
+    // 그래픽스 개념을 켜고 끄는 실험실의 값과, 렌더러가 재어 실험실 창에 돌려주는 값입니다.
+    GraphicsLab lab_;
+    LabReadings labReadings_;
+    GpuTimer gpuTimer_;
 
     // Scene을 편집하는 UI와 그것을 그리는 ImGui Backend입니다.
     ImGuiLayer imguiLayer_;

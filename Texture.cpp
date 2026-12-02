@@ -2,19 +2,20 @@
 
 #include "GpuTexture.h"
 #include "ImageLoader.h"
+#include "MipChainBuilder.h"
 #include "TextureUploader.h"
 
 #include <cstddef>
 #include <cstdio>
 #include <utility>
+#include <vector>
 
 using Microsoft::WRL::ComPtr;
 
 namespace
 {
-    // 색 이미지는 sRGB로 저장되어 있으므로 Sample할 때 GPU가 선형 색으로 바꾸게 합니다.
-    constexpr DXGI_FORMAT TextureFormat = DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
-    constexpr UINT TextureMipLevels = 1;
+    // 형식을 비워 두어(TYPELESS) 같은 픽셀을 sRGB로 읽는 View와 그대로 읽는 View를 둘 다 만들 수 있게 합니다.
+    constexpr DXGI_FORMAT ResourceFormat = DXGI_FORMAT_R8G8B8A8_TYPELESS;
 }
 
 bool Texture::LoadFromFile(
@@ -47,10 +48,14 @@ bool Texture::CreateFromImage(
         return false;
     }
 
+    // 큰 그림부터 1x1까지 줄인 그림을 모두 만들어 한 Texture의 밉맵 단계로 함께 올립니다.
+    const std::vector<ImageData> levels = MipChainBuilder::Build(image);
+
     GpuTextureDescription description;
     description.width = image.width;
     description.height = image.height;
-    description.format = TextureFormat;
+    description.mipLevels = static_cast<UINT16>(levels.size());
+    description.format = ResourceFormat;
     description.initialState = D3D12_RESOURCE_STATE_COPY_DEST;
 
     ComPtr<ID3D12Resource> textureResource;
@@ -58,7 +63,7 @@ bool Texture::CreateFromImage(
         !TextureUploader::Upload(
             device,
             commandContext,
-            image,
+            levels,
             textureResource.Get()))
     {
         return false;
@@ -68,17 +73,18 @@ bool Texture::CreateFromImage(
     textureResource_ = std::move(textureResource);
     width_ = image.width;
     height_ = image.height;
+    mipLevels_ = static_cast<UINT>(levels.size());
     return true;
 }
 
-void Texture::SetDescriptorSlot(UINT slot)
+void Texture::SetDescriptorSlot(UINT srgbSlot)
 {
-    descriptorSlot_ = slot;
+    descriptorSlot_ = srgbSlot;
 }
 
-UINT Texture::GetDescriptorSlot() const
+UINT Texture::GetDescriptorSlot(bool isSrgb) const
 {
-    return descriptorSlot_;
+    return isSrgb ? descriptorSlot_ : descriptorSlot_ + 1;
 }
 
 ID3D12Resource* Texture::GetResource() const
@@ -96,12 +102,12 @@ UINT Texture::GetHeight() const
     return height_;
 }
 
-DXGI_FORMAT Texture::GetFormat() const
+DXGI_FORMAT Texture::GetViewFormat(bool isSrgb) const
 {
-    return TextureFormat;
+    return isSrgb ? DXGI_FORMAT_R8G8B8A8_UNORM_SRGB : DXGI_FORMAT_R8G8B8A8_UNORM;
 }
 
 UINT Texture::GetMipLevels() const
 {
-    return TextureMipLevels;
+    return mipLevels_;
 }

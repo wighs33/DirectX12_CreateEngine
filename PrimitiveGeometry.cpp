@@ -11,6 +11,7 @@
 namespace
 {
     constexpr wchar_t TestTexturePath[] = L"Assets/Textures/Test.png";
+    constexpr wchar_t CheckerTexturePath[] = L"Assets/Textures/LabChecker.png";
 
     // texturePath가 비어 있으면 정점 색만 보입니다.
     ModelData CreateSinglePartModel(
@@ -283,6 +284,30 @@ ModelData PrimitiveGeometry::CreatePlane()
     return CreateSinglePartModel(
         "Plane",
         std::wstring(),
+        std::move(vertices),
+        std::move(indices));
+}
+
+ModelData PrimitiveGeometry::CreateCheckerFloor()
+{
+    // 한 변 40m 바닥에 그림을 20번 되풀이해 깔아, 멀리 갈수록 한 픽셀에 많은 칸이 들어가게 합니다.
+    constexpr float halfSize = 20.0f;
+    constexpr float repeatCount = 20.0f;
+    const DirectX::XMFLOAT4 white(1.0f, 1.0f, 1.0f, 1.0f);
+    const DirectX::XMFLOAT3 normal(0.0f, 1.0f, 0.0f);
+
+    std::vector<Vertex> vertices
+    {
+        { DirectX::XMFLOAT3(-halfSize, 0.0f, -halfSize), white, DirectX::XMFLOAT2(0.0f, repeatCount), normal },
+        { DirectX::XMFLOAT3(-halfSize, 0.0f,  halfSize), white, DirectX::XMFLOAT2(0.0f, 0.0f), normal },
+        { DirectX::XMFLOAT3( halfSize, 0.0f,  halfSize), white, DirectX::XMFLOAT2(repeatCount, 0.0f), normal },
+        { DirectX::XMFLOAT3( halfSize, 0.0f, -halfSize), white, DirectX::XMFLOAT2(repeatCount, repeatCount), normal }
+    };
+    std::vector<std::uint32_t> indices{ 0, 1, 2, 0, 2, 3 };
+
+    return CreateSinglePartModel(
+        "CheckerFloor",
+        CheckerTexturePath,
         std::move(vertices),
         std::move(indices));
 }

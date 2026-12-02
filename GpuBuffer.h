@@ -17,6 +17,12 @@ public:
         UINT64 size,
         Microsoft::WRL::ComPtr<ID3D12Resource>& buffer);
 
+    // GPU가 쓴 값을 CPU가 읽어 가는 Readback Heap Buffer를 만듭니다. 늘 복사 대상 상태입니다.
+    static bool CreateReadback(
+        ID3D12Device* device,
+        UINT64 size,
+        Microsoft::WRL::ComPtr<ID3D12Resource>& buffer);
+
     // CPU 데이터를 Upload Heap에 쓴 뒤 GPU 전용 Default Heap Buffer로 복사하고 완료를 기다립니다.
     // 바뀌지 않는 Vertex/Index Buffer에 사용하며 finalState는 복사 뒤 전환할 사용 상태입니다.
     static bool CreateDefault(

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <DirectXMath.h>
+#include <d3d12.h>
 
 class Camera;
 class Scene;
@@ -10,9 +11,9 @@ struct AABB;
 class ShadowCamera final
 {
 public:
-    // 장면의 물체가 모두 들어오도록 시야를 맞춥니다.
+    // 장면의 물체가 모두 들어오도록 시야를 맞춥니다. resolution은 그림자 맵 한 변의 칸 수입니다.
     // 장면이 아주 넓으면 카메라 앞쪽만 담아 그림자가 거칠어지지 않게 합니다.
-    void Update(const Scene& scene, const Camera& camera);
+    void Update(const Scene& scene, const Camera& camera, UINT resolution);
 
     DirectX::XMMATRIX GetViewProjectionMatrix() const;
 

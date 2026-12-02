@@ -56,14 +56,26 @@ bool Mesh::Initialize(
 
 void Mesh::Draw(ID3D12GraphicsCommandList* commandList) const
 {
+    Bind(commandList);
+
+    // [16단계] 모델의 조각 하나당 한 번씩 Indexed Draw 명령을 기록합니다.
+    DrawInstances(commandList, 1);
+}
+
+void Mesh::Bind(ID3D12GraphicsCommandList* commandList) const
+{
     // [14단계] 현재 조각의 Vertex Buffer View를 Input Slot 0에 연결합니다.
     commandList->IASetVertexBuffers(0, 1, &vertexBufferView_);
 
     // [15단계] 같은 조각의 Index Buffer View를 연결합니다.
     commandList->IASetIndexBuffer(&indexBufferView_);
+}
 
-    // [16단계] 모델의 조각 하나당 한 번씩 Indexed Draw 명령을 기록합니다.
-    commandList->DrawIndexedInstanced(indexCount_, 1, 0, 0, 0);
+void Mesh::DrawInstances(
+    ID3D12GraphicsCommandList* commandList,
+    UINT instanceCount) const
+{
+    commandList->DrawIndexedInstanced(indexCount_, instanceCount, 0, 0, 0);
 }
 
 UINT Mesh::GetTriangleCount() const

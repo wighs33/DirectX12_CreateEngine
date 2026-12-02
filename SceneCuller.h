@@ -22,9 +22,11 @@ struct VisibleObject
 class SceneCuller final
 {
 public:
+    // isCullingEnabled가 false이면 시야와 상관없이 모델이 있는 물체를 모두 담습니다.
     void Collect(
         const Scene& scene,
-        const DirectX::XMMATRIX& viewProjectionMatrix);
+        const DirectX::XMMATRIX& viewProjectionMatrix,
+        bool isCullingEnabled);
 
     // 다음 Collect 전까지, 장면의 물체가 바뀌지 않는 동안만 사용합니다.
     const std::vector<VisibleObject>& GetVisibleObjects() const;

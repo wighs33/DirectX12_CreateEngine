@@ -94,6 +94,7 @@ void ImGuiLayer::Shutdown(D3D12CommandContext& commandContext)
     ImGui::DestroyContext();
 
     isInitialized_ = false;
+    hasPreviewSlot_ = false;
     descriptorAllocator_.Reset();
 }
 
@@ -114,6 +115,28 @@ void ImGuiLayer::Render(ID3D12GraphicsCommandList* commandList)
     };
     commandList->SetDescriptorHeaps(_countof(descriptorHeaps), descriptorHeaps);
     ImGui_ImplDX12_RenderDrawData(ImGui::GetDrawData(), commandList);
+}
+
+std::uint64_t ImGuiLayer::ShowTexture(
+    ID3D12Device* device,
+    ID3D12Resource* resource,
+    const D3D12_SHADER_RESOURCE_VIEW_DESC& description)
+{
+    if (!hasPreviewSlot_)
+    {
+        hasPreviewSlot_ = descriptorAllocator_.Allocate(
+            previewCpuHandle_,
+            previewGpuHandle_);
+        if (!hasPreviewSlot_)
+        {
+            std::fprintf(stderr, "ImGui Heap에 Texture를 보여 줄 빈 칸이 없습니다.\n");
+            return 0;
+        }
+    }
+
+    // ImGui는 그림을 이 칸의 GPU 주소로 찾습니다.
+    device->CreateShaderResourceView(resource, &description, previewCpuHandle_);
+    return previewGpuHandle_.ptr;
 }
 
 void ImGuiLayer::AllocateDescriptor(

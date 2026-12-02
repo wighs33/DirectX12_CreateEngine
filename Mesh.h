@@ -32,6 +32,12 @@ public:
     // 정점과 인덱스를 연결하고 그리기 명령을 기록합니다.
     void Draw(ID3D12GraphicsCommandList* commandList) const;
 
+    // 같은 조각을 여러 번 그릴 때는 정점과 인덱스를 한 번만 연결합니다.
+    void Bind(ID3D12GraphicsCommandList* commandList) const;
+
+    // Bind한 조각을 instanceCount번 그리는 명령 하나를 기록합니다. Shader는 SV_InstanceID로 몇 번째인지 압니다.
+    void DrawInstances(ID3D12GraphicsCommandList* commandList, UINT instanceCount) const;
+
     UINT GetTriangleCount() const;
     const AABB& GetLocalBounds() const;
 

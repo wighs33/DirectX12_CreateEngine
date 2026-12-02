@@ -1,8 +1,7 @@
 #include "D3D12Pipeline.h"
 
-#include "D3D12Config.h"
 #include "D3D12RootSignature.h"
-#include "ShaderCompiler.h"
+#include "ShaderLibrary.h"
 #include "VertexLayout.h"
 
 #include <climits>
@@ -10,42 +9,58 @@
 
 using Microsoft::WRL::ComPtr;
 
+std::string PipelineSettings::CreateKey() const
+{
+    char key[256]{};
+    std::snprintf(
+        key,
+        sizeof(key),
+        "%s|%s|cull%d|ms%u|slope%.3f|depth%d%d|blend%d|format%d",
+        vertexShader != nullptr ? vertexShader : "",
+        pixelShader != nullptr ? pixelShader : "",
+        static_cast<int>(cullMode),
+        sampleCount,
+        slopeScaledDepthBias,
+        depthTest ? 1 : 0,
+        depthWrite ? 1 : 0,
+        static_cast<int>(blendMode),
+        // 색을 쓰지 않는 PSO는 형식과 상관없이 같습니다.
+        pixelShader != nullptr ? static_cast<int>(renderTargetFormat) : 0);
+    return key;
+}
+
 bool D3D12Pipeline::Initialize(
     ID3D12Device* device,
     const D3D12RootSignature& rootSignature,
-    const PipelineSettings& settings)
+    const PipelineSettings& settings,
+    ShaderLibrary& shaders)
 {
     // [11단계] 같은 HLSL 파일에서 Vertex Shader와 Pixel Shader를 각각 컴파일합니다.
     // Vertex Shader : Input Assembler가 전달한 Vertex 하나를 처리
     // Pixel Shader : Rasterizer가 생성한 Pixel 후보를 처리하고 RenderTarget에 기록할 최종 색상을 반환
-    constexpr wchar_t shaderFilePath[] = L"Shader.hlsl";
-    ComPtr<ID3DBlob> vertexShader;
-    ComPtr<ID3DBlob> pixelShader;
-
-    if (!ShaderCompiler::Compile(
-            shaderFilePath,
-            settings.vertexShader,
-            "vs_5_1",
-            vertexShader))
+    // 이미 컴파일한 함수는 ShaderLibrary가 다시 컴파일하지 않고 돌려줍니다.
+    ID3DBlob* const vertexShader = shaders.Get(settings.vertexShader, "vs_5_1");
+    if (vertexShader == nullptr)
     {
         return false;
     }
-    if (settings.pixelShader != nullptr &&
-        !ShaderCompiler::Compile(
-            shaderFilePath,
-            settings.pixelShader,
-            "ps_5_1",
-            pixelShader))
+
+    ID3DBlob* pixelShader = nullptr;
+    if (settings.pixelShader != nullptr)
     {
-        return false;
+        pixelShader = shaders.Get(settings.pixelShader, "ps_5_1");
+        if (pixelShader == nullptr)
+        {
+            return false;
+        }
     }
 
     return CreatePipelineState(
         device,
         rootSignature,
         settings,
-        vertexShader.Get(),
-        pixelShader.Get());
+        vertexShader,
+        pixelShader);
 }
 
 ID3D12PipelineState* D3D12Pipeline::Get() const
@@ -77,11 +92,23 @@ bool D3D12Pipeline::CreatePipelineState(
 
     // 기본 Blend는 색상을 혼합하지 않고 Shader 출력값을 그대로 Render Target에 씁니다.
     D3D12_RENDER_TARGET_BLEND_DESC renderTargetBlend{};
-    renderTargetBlend.BlendEnable = FALSE;
+    renderTargetBlend.BlendEnable = settings.blendMode != BlendMode::Opaque;
     renderTargetBlend.LogicOpEnable = FALSE;
     renderTargetBlend.SrcBlend = D3D12_BLEND_ONE;
     renderTargetBlend.DestBlend = D3D12_BLEND_ZERO;
     renderTargetBlend.BlendOp = D3D12_BLEND_OP_ADD;
+    if (settings.blendMode == BlendMode::AlphaBlend)
+    {
+        // 결과 = 새 색 x 알파 + 이미 있는 색 x (1 - 알파)
+        renderTargetBlend.SrcBlend = D3D12_BLEND_SRC_ALPHA;
+        renderTargetBlend.DestBlend = D3D12_BLEND_INV_SRC_ALPHA;
+    }
+    else if (settings.blendMode == BlendMode::Additive)
+    {
+        // 결과 = 새 색 + 이미 있는 색
+        renderTargetBlend.SrcBlend = D3D12_BLEND_ONE;
+        renderTargetBlend.DestBlend = D3D12_BLEND_ONE;
+    }
     renderTargetBlend.SrcBlendAlpha = D3D12_BLEND_ONE;
     renderTargetBlend.DestBlendAlpha = D3D12_BLEND_ZERO;
     renderTargetBlend.BlendOpAlpha = D3D12_BLEND_OP_ADD;
@@ -96,7 +123,7 @@ bool D3D12Pipeline::CreatePipelineState(
         targetDescription = renderTargetBlend;
     }
 
-    // 가까운 Pixel만 남도록 기본 LESS Depth Test와 Depth 쓰기를 활성화합니다.
+    // 가까운 Pixel만 남도록 기본은 LESS Depth Test와 Depth 쓰기를 사용합니다.
     D3D12_DEPTH_STENCILOP_DESC stencilOperation{};
     stencilOperation.StencilFailOp = D3D12_STENCIL_OP_KEEP;
     stencilOperation.StencilDepthFailOp = D3D12_STENCIL_OP_KEEP;
@@ -104,8 +131,10 @@ bool D3D12Pipeline::CreatePipelineState(
     stencilOperation.StencilFunc = D3D12_COMPARISON_FUNC_ALWAYS;
 
     D3D12_DEPTH_STENCIL_DESC depthStencilDescription{};
-    depthStencilDescription.DepthEnable = TRUE;
-    depthStencilDescription.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ALL;
+    depthStencilDescription.DepthEnable = settings.depthTest;
+    depthStencilDescription.DepthWriteMask = settings.depthWrite
+        ? D3D12_DEPTH_WRITE_MASK_ALL
+        : D3D12_DEPTH_WRITE_MASK_ZERO;
     depthStencilDescription.DepthFunc = D3D12_COMPARISON_FUNC_LESS;
     depthStencilDescription.StencilEnable = FALSE;
     depthStencilDescription.StencilReadMask = D3D12_DEFAULT_STENCIL_READ_MASK;
@@ -124,7 +153,7 @@ bool D3D12Pipeline::CreatePipelineState(
         description.PS.pShaderBytecode = pixelShader->GetBufferPointer();
         description.PS.BytecodeLength = pixelShader->GetBufferSize();
         description.NumRenderTargets = 1;
-        description.RTVFormats[0] = D3D12Config::SceneTargetFormat;
+        description.RTVFormats[0] = settings.renderTargetFormat;
     }
     // Blend State : Pixel Shader의 출력 색상을 RenderTarget에 이미 저장된 색상과 어떻게 합칠지 결정
     description.BlendState = blendDescription;

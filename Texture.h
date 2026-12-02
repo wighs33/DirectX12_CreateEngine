@@ -30,18 +30,22 @@ public:
         const ImageData& image);
 
     // Shader Visible Heap에서 이 Texture의 SRV가 있는 칸입니다.
-    void SetDescriptorSlot(UINT slot);
-    UINT GetDescriptorSlot() const;
+    // sRGB로 읽는 칸을 받고, 바로 다음 칸에 저장된 값 그대로 읽는 칸이 있다고 봅니다.
+    void SetDescriptorSlot(UINT srgbSlot);
+    UINT GetDescriptorSlot(bool isSrgb) const;
 
     ID3D12Resource* GetResource() const;
     UINT GetWidth() const;
     UINT GetHeight() const;
-    DXGI_FORMAT GetFormat() const;
+
+    // isSrgb이면 Shader가 읽을 때 GPU가 sRGB 값을 선형 색으로 바꾸는 형식입니다.
+    DXGI_FORMAT GetViewFormat(bool isSrgb) const;
     UINT GetMipLevels() const;
 
 private:
     Microsoft::WRL::ComPtr<ID3D12Resource> textureResource_;
     UINT width_ = 0;
     UINT height_ = 0;
+    UINT mipLevels_ = 1;
     UINT descriptorSlot_ = 0;
 };

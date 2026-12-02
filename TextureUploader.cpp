@@ -14,31 +14,41 @@ using Microsoft::WRL::ComPtr;
 bool TextureUploader::Upload(
     ID3D12Device* device,
     D3D12CommandContext& commandContext,
-    const ImageData& image,
+    const std::vector<ImageData>& levels,
     ID3D12Resource* texture)
 {
-    // 실제 이미지 크기에 맞는 Upload Row Pitch와 전체 Buffer 크기를 계산합니다.
-    D3D12_PLACED_SUBRESOURCE_FOOTPRINT uploadFootprint{};
-    UINT uploadRowCount = 0;
-    UINT64 uploadRowSize = 0;
-    UINT64 uploadBufferSize = 0;
     const D3D12_RESOURCE_DESC textureDescription = texture->GetDesc();
+    const UINT levelCount = static_cast<UINT>(levels.size());
+    if (levelCount == 0 || levelCount != textureDescription.MipLevels)
+    {
+        std::fprintf(stderr, "Texture의 밉맵 단계 수와 올릴 그림의 수가 다릅니다.\n");
+        return false;
+    }
+
+    // 단계마다 Upload Row Pitch와 시작 위치를 계산하고, 모든 단계를 담을 Buffer 크기를 얻습니다.
+    std::vector<D3D12_PLACED_SUBRESOURCE_FOOTPRINT> footprints(levelCount);
+    std::vector<UINT> rowCounts(levelCount);
+    std::vector<UINT64> rowSizes(levelCount);
+    UINT64 uploadBufferSize = 0;
     device->GetCopyableFootprints(
         &textureDescription,
         0,
-        1,
+        levelCount,
         0,
-        &uploadFootprint,
-        &uploadRowCount,
-        &uploadRowSize,
+        footprints.data(),
+        rowCounts.data(),
+        rowSizes.data(),
         &uploadBufferSize);
 
-    const UINT64 sourceRowSize =
-        static_cast<UINT64>(image.width) * ImageData::BytesPerPixel;
-    if (uploadRowCount != image.height || uploadRowSize != sourceRowSize)
+    for (UINT level = 0; level < levelCount; ++level)
     {
-        std::fprintf(stderr, "Texture Upload Footprint가 디코딩된 이미지 데이터와 일치하지 않습니다.\n");
-        return false;
+        const UINT64 sourceRowSize =
+            static_cast<UINT64>(levels[level].width) * ImageData::BytesPerPixel;
+        if (rowCounts[level] != levels[level].height || rowSizes[level] != sourceRowSize)
+        {
+            std::fprintf(stderr, "Texture Upload Footprint가 디코딩된 이미지 데이터와 일치하지 않습니다.\n");
+            return false;
+        }
     }
 
     ComPtr<ID3D12Resource> uploadBuffer;
@@ -59,21 +69,23 @@ bool TextureUploader::Upload(
         return false;
     }
 
-    auto* const destination =
-        static_cast<std::uint8_t*>(mappedUploadData) + uploadFootprint.Offset;
-    for (UINT row = 0; row < image.height; ++row)
+    for (UINT level = 0; level < levelCount; ++level)
     {
-        std::memcpy(
-            destination + static_cast<SIZE_T>(row) * uploadFootprint.Footprint.RowPitch,
-            image.pixels.data() + static_cast<SIZE_T>(row) * sourceRowSize,
-            static_cast<SIZE_T>(sourceRowSize));
+        const ImageData& image = levels[level];
+        const SIZE_T sourceRowSize =
+            static_cast<SIZE_T>(image.width) * ImageData::BytesPerPixel;
+        auto* const destination =
+            static_cast<std::uint8_t*>(mappedUploadData) + footprints[level].Offset;
+        for (UINT row = 0; row < image.height; ++row)
+        {
+            std::memcpy(
+                destination + static_cast<SIZE_T>(row) * footprints[level].Footprint.RowPitch,
+                image.pixels.data() + static_cast<SIZE_T>(row) * sourceRowSize,
+                sourceRowSize);
+        }
     }
 
-    const D3D12_RANGE writtenRange
-    {
-        static_cast<SIZE_T>(uploadFootprint.Offset),
-        static_cast<SIZE_T>(uploadBufferSize)
-    };
+    const D3D12_RANGE writtenRange{ 0, static_cast<SIZE_T>(uploadBufferSize) };
     uploadBuffer->Unmap(0, &writtenRange);
 
     if (!commandContext.BeginFrame(0))
@@ -83,23 +95,27 @@ bool TextureUploader::Upload(
 
     ID3D12GraphicsCommandList* const commandList = commandContext.GetCommandList();
 
-    D3D12_TEXTURE_COPY_LOCATION destinationLocation{};
-    destinationLocation.pResource = texture;
-    destinationLocation.Type = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX;
-    destinationLocation.SubresourceIndex = 0;
+    // 밉맵 단계마다 Texture의 Subresource가 하나씩 있으므로 단계 수만큼 복사합니다.
+    for (UINT level = 0; level < levelCount; ++level)
+    {
+        D3D12_TEXTURE_COPY_LOCATION destinationLocation{};
+        destinationLocation.pResource = texture;
+        destinationLocation.Type = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX;
+        destinationLocation.SubresourceIndex = level;
 
-    D3D12_TEXTURE_COPY_LOCATION sourceLocation{};
-    sourceLocation.pResource = uploadBuffer.Get();
-    sourceLocation.Type = D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT;
-    sourceLocation.PlacedFootprint = uploadFootprint;
+        D3D12_TEXTURE_COPY_LOCATION sourceLocation{};
+        sourceLocation.pResource = uploadBuffer.Get();
+        sourceLocation.Type = D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT;
+        sourceLocation.PlacedFootprint = footprints[level];
 
-    commandList->CopyTextureRegion(
-        &destinationLocation,
-        0,
-        0,
-        0,
-        &sourceLocation,
-        nullptr);
+        commandList->CopyTextureRegion(
+            &destinationLocation,
+            0,
+            0,
+            0,
+            &sourceLocation,
+            nullptr);
+    }
 
     GpuBarrier::Transition(
         commandList,

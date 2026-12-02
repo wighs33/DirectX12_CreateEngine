@@ -26,7 +26,7 @@ bool GpuTexture::Create(
     resourceDescription.Width = description.width;
     resourceDescription.Height = description.height;
     resourceDescription.DepthOrArraySize = 1;
-    resourceDescription.MipLevels = 1;
+    resourceDescription.MipLevels = description.mipLevels;
     resourceDescription.Format = description.format;
     resourceDescription.SampleDesc.Count = description.sampleCount;
     resourceDescription.SampleDesc.Quality = 0;

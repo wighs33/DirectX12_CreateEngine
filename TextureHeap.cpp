@@ -17,11 +17,12 @@ bool TextureHeap::Initialize(ID3D12Device* device, UINT capacity)
 bool TextureHeap::Add(
     ID3D12Device* device,
     const Texture& texture,
+    bool isSrgb,
     UINT& slot)
 {
     D3D12_SHADER_RESOURCE_VIEW_DESC srvDescription{};
     srvDescription.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
-    srvDescription.Format = texture.GetFormat();
+    srvDescription.Format = texture.GetViewFormat(isSrgb);
     srvDescription.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
     srvDescription.Texture2D.MostDetailedMip = 0;
     srvDescription.Texture2D.MipLevels = texture.GetMipLevels();
@@ -53,6 +54,23 @@ bool TextureHeap::Add(
     slot = count_;
     ++count_;
     return true;
+}
+
+void TextureHeap::Replace(
+    ID3D12Device* device,
+    ID3D12Resource* resource,
+    const D3D12_SHADER_RESOURCE_VIEW_DESC& description,
+    UINT slot)
+{
+    if (device == nullptr || slot >= count_)
+    {
+        return;
+    }
+
+    device->CreateShaderResourceView(
+        resource,
+        &description,
+        heap_.GetCpuHandle(slot));
 }
 
 ID3D12DescriptorHeap* TextureHeap::GetHeap() const
