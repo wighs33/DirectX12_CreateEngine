@@ -8,8 +8,8 @@
         { "name": "한 프레임 그리기", "color": "teal", "cards": ["d3d12-context","scene-renderer","scene-visibility","scene-culler","scene-constants","render-statistics"] },
         { "name": "그림자", "color": "rose", "cards": ["shadow-pass","shadow-map","shadow-camera","shadow-settings"] },
         { "name": "그리기 패스", "color": "rose", "cards": ["toon-pass","outline-pass","outline-normal-baker"] },
-        { "name": "셰이더와 PSO", "color": "violet", "cards": ["shader","shader-compiler","root-signature","pipeline","vertex-layout"] },
-        { "name": "GPU에 올리는 재료", "color": "slate", "cards": ["mesh","gpu-buffer","frame-constant-buffer","texture","gpu-texture","texture-uploader"] },
+        { "name": "셰이더와 PSO", "color": "violet", "cards": ["shader","shader-compiler","root-signature","pipeline","shader-library","pipeline-cache","vertex-layout"] },
+        { "name": "GPU에 올리는 재료", "color": "slate", "cards": ["mesh","gpu-buffer","frame-constant-buffer","texture","gpu-texture","texture-uploader","mip-chain-builder"] },
         { "name": "모델 파일 읽기", "color": "flame", "cards": ["model-loader","gltf-model-reader","gltf-primitive-reader","gltf-file","image-loader"] },
         { "name": "모델", "color": "teal", "cards": ["resource-manager","model","primitive-geometry"] },
         { "name": "툰 재질과 빛", "color": "rose", "cards": ["material","material-style","scene-lighting"] },
@@ -22,7 +22,12 @@
         { "name": "편집기 패널", "color": "teal", "cards": ["create-panel","hierarchy-panel","inspector-panel","style-panel","viewport-help-bar"] },
         { "name": "엔진 도감", "color": "rose", "cards": ["engine-guide-window","engine-guide","engine-guide-reader","guide-navigation","guide-theme","guide-picture"] },
         { "name": "도감 화면", "color": "violet", "cards": ["guide-help-button","guide-navigation-bar","guide-home-page","guide-card-page","guide-feature-page","guide-stage-page","guide-card-grid","guide-link-buttons"] },
-        { "name": "값만 담는 파일", "color": "slate", "cards": ["d3d12-config","render-pass-context","model-data","material-style-values","scene-data","guide-data"] }
+        { "name": "그래픽스 실험실", "color": "flame", "cards": ["graphics-lab","cube-field-pass","glass-pass","gpu-timer"] },
+        { "name": "실험실: 깊이와 카메라", "color": "teal", "cards": ["depth-test-switch","face-cull-switch","frustum-cull-switch","projection-switch","clip-plane-switch","transform-order-switch"] },
+        { "name": "실험실: 안티앨리어싱과 그림자", "color": "rose", "cards": ["msaa-switch","shadow-map-switch","shadow-bias-switch"] },
+        { "name": "실험실: 셰이딩과 텍스처", "color": "violet", "cards": ["lighting-model-switch","outline-normal-switch","debug-view-switch","mipmap-switch","texture-filter-switch","srgb-switch"] },
+        { "name": "실험실: 성능과 섞기", "color": "flame", "cards": ["instancing-switch","overdraw-switch","gpu-timing-switch","pso-warmup-switch","transparency-switch"] },
+        { "name": "값만 담는 파일", "color": "slate", "cards": ["d3d12-config","render-pass-context","model-data","material-style-values","scene-data","guide-data","lab-values"] }
     ],
     "cards": [
         {
@@ -328,7 +333,8 @@
             "unreal": "디스크립터를 관리하는 FD3D12DescriptorHeap입니다.",
             "functions": [
                 { "name": "Initialize", "description": "셰이더가 볼 수 있는 힙을 만듭니다." },
-                { "name": "Add", "description": "빈 칸에 SRV를 만들고 번호를 줍니다." },
+                { "name": "Add", "description": "빈 칸에 sRGB로 읽거나 그대로 읽는 SRV를 만들고 번호를 줍니다." },
+                { "name": "Replace", "description": "이미 쓰던 칸의 SRV를 새로 씁니다. 그림자 맵 크기를 바꿀 때 씁니다." },
                 { "name": "GetGpuHandle", "description": "그릴 때 가리킬 칸의 주소를 줍니다." }
             ],
             "links": ["descriptor-heap", "texture", "shadow-map", "root-signature", "toon-pass", "resource-manager"],
@@ -422,17 +428,17 @@
             "id": "scene-target",
             "name": "SceneTarget",
             "file": "SceneTarget.cpp",
-            "role": "한 픽셀에 표본을 네 개 두고 장면을 그린 뒤 평균을 냅니다.",
+            "role": "한 픽셀에 표본을 여러 개(기본 4개) 두고 장면을 그린 뒤 평균을 냅니다.",
             "without": "윤곽과 외곽선이 계단처럼 보입니다.",
             "limit": "물체의 가장자리만 부드러워집니다. 텍스처 안의 무늬와 그림자 가장자리는 그대로입니다.",
             "unreal": "MSAA를 켠 SceneColor입니다.",
             "functions": [
-                { "name": "Initialize", "description": "표본이 네 개인 색과 깊이를 만듭니다." },
-                { "name": "Begin", "description": "그릴 영역과 대상을 연결하고 이전 그림을 지웁니다." },
-                { "name": "ResolveTo", "description": "표본의 평균을 백버퍼에 씁니다." },
+                { "name": "Initialize", "description": "정한 표본 수로 색과 깊이를 만듭니다. 다시 부르면 새 표본 수로 바꿉니다." },
+                { "name": "Begin", "description": "그릴 영역과 sRGB나 선형 RTV를 연결하고 이전 그림을 지웁니다." },
+                { "name": "ResolveTo", "description": "표본의 평균을 백버퍼에 씁니다. 표본이 하나면 그대로 복사합니다." },
                 { "name": "GetViewport", "description": "편집기가 클릭한 자리를 계산할 때 씁니다." }
             ],
-            "links": ["render-area", "descriptor-heap", "gpu-texture", "depth-buffer", "gpu-barrier", "swapchain", "pipeline", "d3d12-context"],
+            "links": ["render-area", "descriptor-heap", "gpu-texture", "depth-buffer", "gpu-barrier", "swapchain", "pipeline", "d3d12-context", "msaa-switch", "srgb-switch"],
             "picture": [
                 { "shape": "line", "points": [[24,28],[108,28],[108,112],[24,112]], "closed": true },
                 { "shape": "line", "points": [[16,118],[116,34]] },
@@ -465,7 +471,7 @@
                 { "name": "GetDSV", "description": "그릴 때 연결할 자리를 줍니다." },
                 { "name": "GetResource", "description": "그림자 맵이 읽기용 SRV를 만들 때 씁니다." }
             ],
-            "links": ["gpu-texture", "descriptor-heap", "scene-target", "shadow-map", "pipeline"],
+            "links": ["gpu-texture", "descriptor-heap", "scene-target", "shadow-map", "pipeline", "depth-test-switch", "clip-plane-switch"],
             "picture": [
                 { "shape": "circle", "x": 24, "y": 90, "r": 7, "fill": "dot" },
                 { "shape": "text", "x": 34, "y": 116, "size": 13, "text": "카메라" },
@@ -520,12 +526,13 @@
             "unreal": "매 프레임 게임과 그리기 순서를 잡는 UGameEngine::Tick과 비슷합니다.",
             "functions": [
                 { "name": "Initialize", "description": "장치부터 편집기까지 순서대로 만듭니다." },
-                { "name": "Update", "description": "편집기 프레임을 시작하고 편집기에 넘깁니다." },
-                { "name": "RenderFrame", "description": "주석의 1~22단계대로 한 프레임을 그립니다." },
-                { "name": "ResolveScene", "description": "다 그린 장면을 백버퍼로 옮깁니다." },
+                { "name": "Update", "description": "편집기 프레임을 시작하고, 실험실 값을 카메라에 넣은 뒤 바뀐 GPU Resource를 다시 만듭니다." },
+                { "name": "RenderFrame", "description": "주석의 1~22단계대로 한 프레임을 그리고, 패스 사이마다 GPU 시각을 찍습니다." },
+                { "name": "ApplyLabChanges", "description": "표본 수나 그림자 맵 크기가 바뀌었으면 GPU를 기다린 뒤 다시 만들고, PSO 요청을 처리합니다." },
+                { "name": "ShowShadowMapInLab", "description": "그림자 맵을 실험실 창에 보여 줄 SRV를 만듭니다." },
                 { "name": "RenderEditor", "description": "장면 위에 편집 화면을 덧그립니다." }
             ],
-            "links": ["device-resources", "command-context", "swapchain", "scene-target", "resource-manager", "scene", "scene-renderer", "render-statistics", "scene-editor", "imgui-layer", "d3d12-config"],
+            "links": ["device-resources", "command-context", "swapchain", "scene-target", "resource-manager", "scene", "scene-renderer", "render-statistics", "scene-editor", "imgui-layer", "d3d12-config", "graphics-lab", "gpu-timer"],
             "picture": [
                 { "shape": "rect", "x": 10, "y": 20, "w": 86, "h": 140, "fill": "box" },
                 { "shape": "text", "x": 53, "y": 73, "size": 14, "text": "Update" },
@@ -562,13 +569,15 @@
             "limit": "패스의 순서가 코드에 정해져 있습니다.",
             "unreal": "패스 순서를 정하는 FDeferredShadingSceneRenderer::Render와 비슷합니다.",
             "functions": [
-                { "name": "Initialize", "description": "루트 시그니처와 그림자 맵, 패스마다 쓸 PSO를 만듭니다." },
+                { "name": "Initialize", "description": "루트 시그니처와 그림자 맵을 만들고 PSO 캐시를 준비합니다." },
                 { "name": "Prepare", "description": "물체와 재질 수만큼 상수 버퍼의 칸을 확보합니다." },
-                { "name": "BeginFrame", "description": "물체를 고르고 값을 쓴 뒤 공통으로 쓰는 것을 연결합니다." },
+                { "name": "BeginFrame", "description": "실험실 설정대로 물체를 고르고 값을 쓴 뒤 공통으로 쓰는 것을 연결합니다." },
                 { "name": "RenderShadow", "description": "화면보다 먼저 그림자 맵을 그립니다." },
-                { "name": "RenderScene", "description": "연결된 화면에 명암과 외곽선을 그립니다." }
+                { "name": "RenderScene", "description": "연결된 화면에 명암과 외곽선을 그립니다." },
+                { "name": "RenderLabObjects", "description": "실험실을 켰을 때만 큐브 밭과 유리판을 그립니다." },
+                { "name": "PrebuildPipelines", "description": "실험실 설정의 모든 조합으로 PSO를 미리 만들고 걸린 시간을 돌려줍니다." }
             ],
-            "links": ["root-signature", "scene-visibility", "scene-constants", "shadow-pass", "toon-pass", "outline-pass", "render-pass-context", "scene", "d3d12-context"],
+            "links": ["root-signature", "scene-visibility", "scene-constants", "shadow-pass", "toon-pass", "outline-pass", "render-pass-context", "scene", "d3d12-context", "pipeline-cache", "cube-field-pass", "glass-pass", "lab-values"],
             "picture": [
                 { "shape": "rect", "x": 14, "y": 30, "w": 92, "h": 44, "fill": "box" },
                 { "shape": "text", "x": 60, "y": 52, "size": 14, "text": "고르기" },
@@ -598,7 +607,7 @@
             "limit": "빛이 하나일 때만 다룹니다.",
             "unreal": "뷰마다 보이는 물체를 정하는 FViewInfo의 목록입니다.",
             "functions": [
-                { "name": "Collect", "description": "두 시야로 각각 고릅니다." },
+                { "name": "Collect", "description": "두 시야로 각각 고릅니다. 실험실에서 끄면 모든 물체를 담습니다." },
                 { "name": "GetCameraObjects", "description": "화면에 그릴 물체입니다." },
                 { "name": "GetLightObjects", "description": "그림자를 드리울 물체입니다." },
                 { "name": "GetAllObjects", "description": "둘을 합쳐 한 번씩만 적은 목록입니다." }
@@ -624,11 +633,11 @@
             "limit": "물체를 하나씩 모두 검사합니다. 아주 많아지면 공간을 나눠 담아야 합니다.",
             "unreal": "보이는 것을 정하는 InitViews 단계입니다.",
             "functions": [
-                { "name": "Collect", "description": "물체마다 상자를 구해 시야에 들어오는지 검사합니다." },
+                { "name": "Collect", "description": "물체마다 상자를 구해 시야에 들어오는지 검사합니다. 끄면 모두 담습니다." },
                 { "name": "GetVisibleObjects", "description": "패스가 그릴 목록을 줍니다." },
                 { "name": "GetCulledObjectCount", "description": "빠진 물체의 수를 줍니다." }
             ],
-            "links": ["frustum", "scene", "game-object", "scene-visibility"],
+            "links": ["frustum", "scene", "game-object", "scene-visibility", "frustum-cull-switch"],
             "picture": [
                 { "shape": "rect", "x": 12, "y": 24, "w": 74, "h": 30, "fill": "box" },
                 { "shape": "text", "x": 49, "y": 39, "size": 14, "text": "Luna" },
@@ -658,12 +667,12 @@
             "limit": "값이 그대로여도 매 프레임 다시 씁니다.",
             "unreal": "FViewUniformShaderParameters 같은 유니폼 버퍼 구조체입니다.",
             "functions": [
-                { "name": "WriteFrame", "description": "빛, 카메라, 화면 비율, 빛의 시점을 씁니다." },
+                { "name": "WriteFrame", "description": "빛, 카메라, 화면 비율, 빛의 시점과 실험실이 고른 셰이더 값을 씁니다." },
                 { "name": "WriteObject", "description": "물체의 행렬을 전치해 씁니다." },
                 { "name": "WriteMaterial", "description": "재질의 그림체 값을 씁니다." },
                 { "name": "BindFrame · BindObject · BindMaterial", "description": "써 둔 칸의 주소를 루트 시그니처의 칸에 연결합니다." }
             ],
-            "links": ["frame-constant-buffer", "root-signature", "material", "scene-lighting", "camera", "shadow-camera", "scene-renderer", "shadow-settings"],
+            "links": ["frame-constant-buffer", "root-signature", "material", "scene-lighting", "camera", "shadow-camera", "scene-renderer", "shadow-settings", "lab-values"],
             "picture": [
                 { "shape": "rect", "x": 10, "y": 22, "w": 92, "h": 36, "fill": "box" },
                 { "shape": "text", "x": 56, "y": 40, "size": 14, "text": "빛 · 카메라" },
@@ -705,7 +714,7 @@
             "file": "RenderStatistics.cpp",
             "role": "그린 양을 세고 1초마다 FPS를 구합니다.",
             "without": "느려져도 물체가 많아서인지 조각이 많아서인지 알 수 없습니다.",
-            "limit": "한 프레임 전체 시간만 잽니다. CPU와 GPU가 걸린 시간을 나누지 못합니다.",
+            "limit": "한 프레임 전체 시간만 잽니다. GPU가 패스마다 쓴 시간은 GpuTimer가 따로 잽니다.",
             "unreal": "stat fps와 stat scenerendering입니다.",
             "functions": [
                 { "name": "BeginFrame", "description": "지난 프레임에 센 값을 0으로 되돌립니다." },
@@ -714,7 +723,7 @@
                 { "name": "Update", "description": "1초가 지나면 FPS와 평균 시간을 구합니다." },
                 { "name": "CreateTitle", "description": "창 제목에 적을 글을 만듭니다." }
             ],
-            "links": ["scene-visibility", "toon-pass", "d3d12-context", "timer"],
+            "links": ["scene-visibility", "toon-pass", "d3d12-context", "timer", "gpu-timer"],
             "picture": [
                 { "shape": "rect", "x": 10, "y": 20, "w": 96, "h": 36, "fill": "box" },
                 { "shape": "text", "x": 58, "y": 38, "size": 14, "text": "그린 물체" },
@@ -743,10 +752,10 @@
             "limit": "빛 하나만 그립니다. 안 움직이는 물체도 매 프레임 다시 그립니다.",
             "unreal": "그림자 깊이를 그리는 ShadowDepths 패스입니다.",
             "functions": [
-                { "name": "Initialize", "description": "픽셀 셰이더가 없는 PSO를 만듭니다." },
+                { "name": "CreatePipelineSettings", "description": "픽셀 셰이더 없이 깊이만 쓰고, 기울기 비례 바이어스를 켤지 정합니다." },
                 { "name": "Draw", "description": "빛에 보이는 조각을 모두 그려 깊이만 남깁니다." }
             ],
-            "links": ["shadow-map", "shadow-camera", "scene-visibility", "pipeline", "shader", "toon-pass", "render-pass-context", "shadow-settings"],
+            "links": ["shadow-map", "shadow-camera", "scene-visibility", "pipeline", "shader", "toon-pass", "render-pass-context", "shadow-settings", "pipeline-cache", "shadow-bias-switch"],
             "picture": [
                 { "shape": "rect", "x": 10, "y": 24, "w": 92, "h": 46, "fill": "box" },
                 { "shape": "text", "x": 56, "y": 38.5, "size": 14, "text": "빛에 보이는" },
@@ -775,15 +784,16 @@
             "file": "ShadowMap.cpp",
             "role": "빛에서 본 깊이를 담고, 쓰기와 읽기 사이를 바꿔 줍니다.",
             "without": "그린 깊이를 셰이더가 읽을 수 없어 그림자를 판단하지 못합니다.",
-            "limit": "2048칸짜리 한 장입니다. 넓은 장면에서는 그림자 가장자리가 거칠어집니다.",
+            "limit": "기본 2048칸짜리 한 장입니다. 넓은 장면에서는 그림자 가장자리가 거칠어집니다.",
             "unreal": "그림자 깊이를 담는 Shadow Depth Map입니다.",
             "functions": [
-                { "name": "Initialize", "description": "깊이 텍스처를 만들고 힙의 한 칸에 SRV를 둡니다." },
+                { "name": "Initialize", "description": "정한 크기의 깊이 텍스처를 만들고 힙의 한 칸에 SRV를 둡니다. 다시 부르면 그 칸을 고쳐 씁니다." },
                 { "name": "BeginWrite", "description": "쓰는 상태로 바꾸고 지운 뒤 그릴 대상으로 연결합니다." },
                 { "name": "EndWrite", "description": "셰이더가 읽는 상태로 되돌립니다." },
-                { "name": "GetDescriptorSlot", "description": "t1에 연결할 칸의 번호를 줍니다." }
+                { "name": "GetDescriptorSlot", "description": "t1에 연결할 칸의 번호를 줍니다." },
+                { "name": "CreateViewDescription", "description": "깊이를 흑백 그림으로 읽는 SRV 설명입니다. 실험실 창도 이것으로 그림자 맵을 보여 줍니다." }
             ],
-            "links": ["shadow-pass", "toon-pass", "depth-buffer", "gpu-barrier", "texture-heap", "root-signature", "render-area", "shadow-settings"],
+            "links": ["shadow-pass", "toon-pass", "depth-buffer", "gpu-barrier", "texture-heap", "root-signature", "render-area", "shadow-settings", "shadow-map-switch"],
             "picture": [
                 { "shape": "rect", "x": 10, "y": 30, "w": 122, "h": 52, "fill": "highlight" },
                 { "shape": "text", "x": 71, "y": 47.5, "size": 14, "text": "깊이로 쓰기" },
@@ -810,7 +820,7 @@
             "limit": "시야가 하나뿐입니다. 장면의 반지름이 12를 넘으면 카메라 앞쪽만 담습니다.",
             "unreal": "방향광 그림자의 시야를 정하는 FProjectedShadowInfo입니다.",
             "functions": [
-                { "name": "Update", "description": "장면의 물체가 모두 들어오도록 시야를 맞춥니다." },
+                { "name": "Update", "description": "장면의 물체가 모두 들어오도록 시야를 맞추고, 그림자 맵 크기로 한 칸의 길이를 구합니다." },
                 { "name": "GetViewProjectionMatrix", "description": "월드를 빛의 시점으로 바꾸는 행렬을 줍니다." },
                 { "name": "GetTexelSize", "description": "그림자 맵 한 칸이 장면에서 차지하는 길이를 줍니다." }
             ],
@@ -833,7 +843,7 @@
             "file": "ShadowSettings.h",
             "role": "그림자의 크기와 모양을 정하는 값을 한곳에 모읍니다.",
             "without": "값이 네 파일에 흩어져 하나를 고치면 다른 곳과 어긋납니다.",
-            "limit": "코드에 적힌 값이라 바꾸면 다시 빌드해야 합니다.",
+            "limit": "코드에 적힌 값입니다. 실험실은 해상도와 바이어스 배수만 실행 중에 바꿉니다.",
             "unreal": "r.Shadow로 시작하는 콘솔 변수들입니다.",
             "functions": [
                 { "name": "Resolution", "description": "그림자 맵 한 변의 칸 수입니다." },
@@ -841,7 +851,7 @@
                 { "name": "DepthBias · NormalBias", "description": "자기 그림자가 얼룩지지 않게 미는 길이입니다." },
                 { "name": "SlopeScaledDepthBias", "description": "기울어진 면을 더 미는 배수입니다." }
             ],
-            "links": ["shadow-map", "shadow-camera", "shadow-pass", "scene-constants"],
+            "links": ["shadow-map", "shadow-camera", "shadow-pass", "scene-constants", "shadow-bias-switch", "shadow-map-switch"],
             "picture": [
                 { "shape": "rect", "x": 110, "y": 54, "w": 120, "h": 72, "fill": "highlight" },
                 { "shape": "text", "x": 170, "y": 90, "size": 14, "text": "ShadowSettings" },
@@ -868,10 +878,10 @@
             "limit": "같은 모델이 여러 개여도 하나씩 그립니다. 인스턴싱은 아직 없습니다.",
             "unreal": "물체를 칠하는 베이스 패스입니다.",
             "functions": [
-                { "name": "Initialize", "description": "뒷면을 지우는 PSO를 만듭니다." },
-                { "name": "Draw", "description": "그림자 맵을 연결하고, 조각마다 재질의 값과 텍스처를 연결해 그립니다." }
+                { "name": "CreatePipelineSettings", "description": "실험실 설정에 맞춰 지울 면, 깊이 비교, 표본 수, 형식을 정합니다. 기본은 뒷면을 지웁니다." },
+                { "name": "Draw", "description": "캐시에서 PSO를 꺼내고 그림자 맵을 연결한 뒤, 조각마다 재질의 값과 텍스처를 연결해 그립니다." }
             ],
-            "links": ["pipeline", "shadow-map", "scene-visibility", "scene-constants", "texture-heap", "mesh", "shader", "outline-pass", "render-pass-context"],
+            "links": ["pipeline", "shadow-map", "scene-visibility", "scene-constants", "texture-heap", "mesh", "shader", "outline-pass", "render-pass-context", "pipeline-cache"],
             "picture": [
                 { "shape": "rect", "x": 10, "y": 12, "w": 320, "h": 156, "fill": "box" },
                 { "shape": "text", "x": 22, "y": 30, "size": 14, "text": "명암 PSO와 t1(그림자 맵) 연결", "align": "left" },
@@ -893,10 +903,10 @@
             "limit": "한쪽 면만 있는 얇은 모양은 뒤에서 보면 외곽선 색으로 칠해집니다.",
             "unreal": "뒤집힌 메시를 오버레이 머티리얼로 그리는 방법과 같습니다.",
             "functions": [
-                { "name": "Initialize", "description": "앞면을 지우는 PSO를 만듭니다." },
+                { "name": "CreatePipelineSettings", "description": "기본은 앞면을 지우고, 실험실에서 끄거나 오버드로우 보기로 바꿀 수 있습니다." },
                 { "name": "Draw", "description": "두께가 있는 재질의 조각만 한 번 더 그립니다." }
             ],
-            "links": ["pipeline", "outline-normal-baker", "scene-visibility", "material", "shader", "toon-pass", "render-pass-context"],
+            "links": ["pipeline", "outline-normal-baker", "scene-visibility", "material", "shader", "toon-pass", "render-pass-context", "pipeline-cache"],
             "picture": [
                 { "shape": "circle", "x": 62, "y": 80, "r": 36, "fill": "box" },
                 { "shape": "text", "x": 62, "y": 80, "size": 14, "text": "물체" },
@@ -952,15 +962,22 @@
             "functions": [
                 { "name": "VSShadow", "description": "정점을 빛의 시점으로 옮기고 자기 그림자가 얼룩지지 않게 조금 밉니다." },
                 { "name": "VSMain", "description": "정점을 화면 좌표로 옮기고 법선과 자리를 월드로 바꿉니다." },
-                { "name": "SampleShadow", "description": "빛에서 본 깊이와 견주어 빛이 닿는지 봅니다." },
-                { "name": "PSMain", "description": "밝은 면과 그늘, 그림자를 두 단으로 끊고 그늘색을 곱합니다." },
-                { "name": "VSOutline", "description": "정점을 화면에서 정해진 픽셀만큼 밀어냅니다." },
+                { "name": "SampleShadow", "description": "빛에서 본 깊이와 견주어 빛이 닿는지 봅니다. PCF를 켜면 16자리를 평균합니다." },
+                { "name": "PSMain", "description": "텍스처 색과 그림자를 구해 ShadeSurface로 색을 냅니다. 기본은 두 단으로 끊고 그늘색을 곱하는 툰 셰이딩입니다." },
+                { "name": "SampleTexture", "description": "실험실이 고른 필터와 밉맵 설정으로 재질의 텍스처를 읽습니다." },
+                { "name": "ShadeSurface", "description": "툰, Lambert, Half Lambert, Blinn-Phong 중 고른 식으로 색을 구합니다." },
+                { "name": "GetDebugColor", "description": "최종 색 대신 법선, UV, 깊이, 그림자를 보여 줍니다." },
+                { "name": "PSOverdraw", "description": "칠할 때마다 같은 색을 더해 덧칠한 횟수를 밝기로 보여 줍니다." },
+                { "name": "VSOutline", "description": "베이크한 방향이나 정점의 법선으로 정점을 화면에서 정해진 픽셀만큼 밀어냅니다." },
                 { "name": "PSOutline", "description": "재질에 정한 외곽선 색으로 칠합니다." },
+                { "name": "VSField · PSField", "description": "SV_InstanceID로 큐브 밭의 자리를 정하고 칠합니다." },
+                { "name": "VSGlass · PSGlass", "description": "유리판을 세우고 반투명한 색을 냅니다." },
                 { "name": "TransformBuffer (b0)", "description": "물체마다 다른 행렬을 받습니다." },
-                { "name": "FrameBuffer (b1)", "description": "빛, 카메라 위치, 화면 비율, 빛의 시점을 받습니다." },
-                { "name": "MaterialBuffer (b2)", "description": "재질마다 다른 그림체 값을 받습니다." }
+                { "name": "FrameBuffer (b1)", "description": "빛, 카메라, 화면 비율, 빛의 시점과 실험실이 고른 값을 받습니다." },
+                { "name": "MaterialBuffer (b2)", "description": "재질마다 다른 그림체 값을 받습니다." },
+                { "name": "LabDrawBuffer (b3)", "description": "실험실 물체를 그릴 때마다 바꾸는 값 8개입니다." }
             ],
-            "links": ["shader-compiler", "root-signature", "shadow-pass", "toon-pass", "outline-pass", "material", "shadow-map"],
+            "links": ["shader-compiler", "root-signature", "shadow-pass", "toon-pass", "outline-pass", "material", "shadow-map", "lighting-model-switch", "debug-view-switch", "cube-field-pass", "glass-pass"],
             "picture": [
                 { "shape": "line", "points": [[60,24],[112,136],[8,136]], "closed": true },
                 { "shape": "circle", "x": 60, "y": 24, "r": 5, "fill": "dot" },
@@ -1019,11 +1036,11 @@
             "limit": "모든 패스가 같은 목록 하나를 씁니다.",
             "unreal": "FD3D12RootSignature입니다.",
             "functions": [
-                { "name": "Initialize", "description": "다섯 칸과 샘플러 두 개를 적어 만듭니다." },
+                { "name": "Initialize", "description": "여섯 칸과 샘플러 여섯 개를 적어 만듭니다. b3에는 실험실 물체의 값 8개를 바로 담습니다." },
                 { "name": "RootParameter", "description": "칸 번호 대신 쓰는 이름입니다." },
                 { "name": "Get", "description": "그리기 전에 연결할 목록을 줍니다." }
             ],
-            "links": ["shader", "pipeline", "scene-constants", "texture-heap", "shadow-map"],
+            "links": ["shader", "pipeline", "scene-constants", "texture-heap", "shadow-map", "cube-field-pass", "texture-filter-switch"],
             "picture": [
                 { "shape": "text", "x": 52, "y": 16, "size": 13, "text": "C++" },
                 { "shape": "text", "x": 172, "y": 16, "size": 13, "text": "칸" },
@@ -1076,14 +1093,14 @@
             "file": "D3D12Pipeline.cpp",
             "role": "셰이더와 그리기 설정을 PSO 하나로 묶습니다.",
             "without": "GPU가 정점을 어떻게 읽고, 어떤 셰이더로 색을 낼지 알 수 없습니다.",
-            "limit": "패스마다 다르게 정하는 것은 셰이더, 지울 면, 표본의 수, 깊이를 미는 정도입니다. 블렌드는 모두 같습니다.",
+            "limit": "섞기는 불투명, 알파, 더하기 세 가지만 있습니다. 스텐실과 여러 렌더 타깃(MRT)은 쓰지 않습니다.",
             "unreal": "FGraphicsPipelineStateInitializer와 PSO 캐시입니다.",
             "functions": [
-                { "name": "Initialize", "description": "셰이더를 컴파일하고 PSO를 만듭니다. 픽셀 셰이더가 없으면 깊이만 씁니다." },
-                { "name": "CreatePipelineState", "description": "정점 배치, 컬링, 깊이, 형식을 묶습니다." },
-                { "name": "PipelineSettings", "description": "패스마다 다른 셰이더 이름과 지울 면, 표본의 수입니다." }
+                { "name": "Initialize", "description": "ShaderLibrary에서 컴파일한 셰이더를 꺼내 PSO를 만듭니다. 픽셀 셰이더가 없으면 깊이만 씁니다." },
+                { "name": "CreatePipelineState", "description": "정점 배치, 컬링, 깊이 비교와 기록, 섞기, 형식을 묶습니다." },
+                { "name": "PipelineSettings · CreateKey", "description": "셰이더 이름, 지울 면, 표본 수, 깊이, 섞기, 형식입니다. CreateKey가 캐시의 열쇠로 바꿉니다." }
             ],
-            "links": ["root-signature", "shader-compiler", "vertex-layout", "shadow-pass", "toon-pass", "outline-pass", "mesh"],
+            "links": ["root-signature", "shader-compiler", "vertex-layout", "shadow-pass", "toon-pass", "outline-pass", "mesh", "pipeline-cache", "shader-library"],
             "picture": [
                 { "shape": "rect", "x": 10, "y": 14, "w": 130, "h": 152, "fill": "box" },
                 { "shape": "text", "x": 75, "y": 31, "size": 14, "text": "같은 설정" },
@@ -1158,11 +1175,12 @@
             "functions": [
                 { "name": "Initialize", "description": "정점과 인덱스를 받아 버퍼를 만듭니다." },
                 { "name": "Draw", "description": "정점과 인덱스를 연결하고 그리기 명령을 적습니다." },
+                { "name": "Bind · DrawInstances", "description": "정점과 인덱스를 한 번 연결하고, 같은 조각을 여러 번 그리는 명령 하나를 기록합니다." },
                 { "name": "CreateVertexBuffer", "description": "위치, 색, UV, 법선, 외곽선 방향을 GPU 전용 버퍼에 올립니다." },
                 { "name": "CreateIndexBuffer", "description": "꼭짓점 번호 순서를 32비트로 올립니다." },
                 { "name": "CalculateLocalBounds", "description": "모양을 감싸는 상자를 구합니다." }
             ],
-            "links": ["model", "toon-pass", "outline-pass", "aabb", "gpu-buffer", "vertex-layout"],
+            "links": ["model", "toon-pass", "outline-pass", "aabb", "gpu-buffer", "vertex-layout", "cube-field-pass"],
             "picture": [
                 { "shape": "line", "points": [[30,42],[114,42],[114,126],[30,126]], "closed": true },
                 { "shape": "line", "points": [[30,42],[114,126]] },
@@ -1209,9 +1227,10 @@
             "functions": [
                 { "name": "CreateUpload", "description": "CPU가 값을 바로 쓰는 Upload 힙에 만듭니다." },
                 { "name": "CreateDefault", "description": "Upload 힙에 쓰고 Default 힙으로 복사합니다." },
+                { "name": "CreateReadback", "description": "GPU가 쓴 값을 CPU가 읽어 가는 Readback 힙에 만듭니다." },
                 { "name": "CopyBufferRegion 호출", "description": "GPU에게 복사를 시킵니다." }
             ],
-            "links": ["mesh", "frame-constant-buffer", "gpu-barrier", "command-context", "texture-uploader"],
+            "links": ["mesh", "frame-constant-buffer", "gpu-barrier", "command-context", "texture-uploader", "gpu-timer"],
             "picture": [
                 { "shape": "rect", "x": 10, "y": 64, "w": 84, "h": 52, "fill": "box" },
                 { "shape": "text", "x": 52, "y": 90, "size": 14, "text": "CPU 배열" },
@@ -1266,15 +1285,15 @@
             "file": "Texture.cpp",
             "role": "픽셀이 담긴 GPU 텍스처와 연결할 칸의 번호를 보관합니다.",
             "without": "표면에 그림을 입힐 수 없고 꼭짓점 색만 남습니다.",
-            "limit": "밉맵이 없어 멀리 있는 무늬가 자글거립니다.",
+            "limit": "밉맵은 불러올 때 CPU에서 만들고, 메모리를 아끼는 GPU 압축 형식(BC)은 쓰지 않습니다.",
             "unreal": "UTexture2D입니다.",
             "functions": [
                 { "name": "LoadFromFile", "description": "파일을 풀어 텍스처로 만듭니다." },
-                { "name": "CreateFromImage", "description": "빈 텍스처를 만들고 픽셀을 옮기게 합니다." },
-                { "name": "GetDescriptorSlot", "description": "셰이더에 연결할 칸의 번호를 줍니다." },
-                { "name": "TextureFormat", "description": "읽을 때 GPU가 선형 색으로 바꾸는 sRGB 형식입니다." }
+                { "name": "CreateFromImage", "description": "밉맵을 만들고, 빈 텍스처에 모든 단계의 픽셀을 옮기게 합니다." },
+                { "name": "GetDescriptorSlot", "description": "sRGB로 읽는 칸이나 저장된 값 그대로 읽는 칸의 번호를 줍니다." },
+                { "name": "GetViewFormat", "description": "sRGB로 읽으면 GPU가 선형 색으로 바꾸는 형식, 아니면 같은 메모리를 그대로 읽는 형식입니다." }
             ],
-            "links": ["image-loader", "gpu-texture", "texture-uploader", "texture-heap", "resource-manager", "material"],
+            "links": ["image-loader", "gpu-texture", "texture-uploader", "texture-heap", "resource-manager", "material", "mip-chain-builder", "srgb-switch"],
             "picture": [
                 { "shape": "rect", "x": 14, "y": 22, "w": 132, "h": 136, "fill": "box" },
                 { "shape": "text", "x": 80, "y": 40, "size": 14, "text": "Texture" },
@@ -1300,11 +1319,11 @@
             "file": "GpuTexture.cpp",
             "role": "GPU만 읽고 쓰는 메모리에 2D 텍스처를 만듭니다.",
             "without": "그림, 깊이, 장면 화면마다 같은 설정을 다시 적어야 합니다.",
-            "limit": "밉맵이 하나인 2D 텍스처만 만듭니다.",
+            "limit": "2D 텍스처만 만듭니다. 3D 텍스처와 큐브맵, 배열은 없습니다.",
             "unreal": "텍스처를 만드는 RHICreateTexture입니다.",
             "functions": [
                 { "name": "Create", "description": "크기와 쓰임을 받아 빈 텍스처를 만듭니다." },
-                { "name": "GpuTextureDescription", "description": "크기, 형식, 표본 수, 쓰임을 담는 묶음입니다." }
+                { "name": "GpuTextureDescription", "description": "크기, 형식, 밉맵 단계 수, 표본 수, 쓰임을 담는 묶음입니다." }
             ],
             "links": ["texture", "depth-buffer", "scene-target", "texture-uploader"],
             "picture": [
@@ -1336,9 +1355,9 @@
             "limit": "한 장 옮길 때마다 GPU가 끝나기를 기다립니다. 많아지면 한꺼번에 옮겨야 합니다.",
             "unreal": "RHIUpdateTexture2D로 픽셀을 올리는 부분입니다.",
             "functions": [
-                { "name": "Upload", "description": "줄 간격을 맞춰 Upload 버퍼에 쓰고 GPU에게 복사를 시킵니다." }
+                { "name": "Upload", "description": "밉맵 단계마다 줄 간격을 맞춰 Upload 버퍼에 쓰고 GPU에게 복사를 시킵니다." }
             ],
-            "links": ["texture", "gpu-buffer", "gpu-barrier", "image-loader", "command-context"],
+            "links": ["texture", "gpu-buffer", "gpu-barrier", "image-loader", "command-context", "mip-chain-builder"],
             "picture": [
                 { "shape": "rect", "x": 10, "y": 34, "w": 84, "h": 52, "fill": "box" },
                 { "shape": "text", "x": 52, "y": 60, "size": 14, "text": "픽셀" },
@@ -1533,9 +1552,10 @@
             "unreal": "UAssetManager와 FStreamableManager가 하는 일의 작은 버전입니다.",
             "functions": [
                 { "name": "LoadTexture", "description": "경로로 찾아보고, 없을 때만 새로 읽습니다." },
+                { "name": "AddTextureViews", "description": "같은 텍스처를 sRGB로 읽는 칸과 그대로 읽는 칸을 나란히 만듭니다." },
                 { "name": "LoadModel", "description": "glTF 파일을 한 번만 읽어 모델로 만듭니다." },
                 { "name": "AddModel", "description": "외곽선 방향과 재질을 붙이고 모델을 이름으로 등록합니다." },
-                { "name": "CreatePrimitiveModels", "description": "큐브와 구, 바닥을 시작할 때 등록합니다." },
+                { "name": "CreatePrimitiveModels", "description": "큐브와 구, 바닥, 실험실의 체크무늬 바닥을 시작할 때 등록합니다." },
                 { "name": "FindModel", "description": "이름이나 경로로 이미 있는 모델을 찾습니다." },
                 { "name": "GetStyles", "description": "재질이 함께 쓰는 그림체 값을 줍니다." }
             ],
@@ -1607,14 +1627,15 @@
             "file": "PrimitiveGeometry.cpp",
             "role": "파일 없이 코드로 큐브와 구, 바닥을 만듭니다.",
             "without": "모델 파일이 없으면 화면에 놓을 것이 하나도 없습니다.",
-            "limit": "큐브와 구, 바닥 세 가지뿐입니다. 바닥은 위에서만 보입니다.",
+            "limit": "큐브와 구, 바닥, 실험실의 체크무늬 바닥뿐입니다. 바닥은 위에서만 보입니다.",
             "unreal": "/Engine/BasicShapes에 들어 있는 Cube, Sphere, Plane입니다.",
             "functions": [
                 { "name": "CreateCube", "description": "면마다 꼭짓점 4개씩 24개로 만듭니다." },
                 { "name": "CreateSphere", "description": "위아래로 16칸, 둘레로 32칸 나눠 만듭니다." },
-                { "name": "CreatePlane", "description": "한 변이 4인 바닥을 꼭짓점 4개로 만듭니다." }
+                { "name": "CreatePlane", "description": "한 변이 4인 바닥을 꼭짓점 4개로 만듭니다." },
+                { "name": "CreateCheckerFloor", "description": "실험실이 밉맵과 필터를 견줄 넓은 체크무늬 바닥을 만듭니다." }
             ],
-            "links": ["model", "mesh", "resource-manager", "model-data"],
+            "links": ["model", "mesh", "resource-manager", "model-data", "mipmap-switch"],
             "picture": [
                 { "shape": "line", "points": [[24,66],[72,66],[72,122],[24,122]], "closed": true },
                 { "shape": "line", "points": [[24,66],[44,46],[92,46],[72,66]] },
@@ -1904,9 +1925,9 @@
             "unreal": "FTransform과 USceneComponent입니다.",
             "functions": [
                 { "name": "SetPosition · SetRotation · SetScale", "description": "값을 바꿉니다." },
-                { "name": "GetWorldMatrix", "description": "크기 → 회전 → 이동 순서로 곱한 행렬을 돌려줍니다." }
+                { "name": "GetWorldMatrix", "description": "크기 → 회전 → 이동 순서로 곱한 행렬을 돌려줍니다. 실험실은 순서를 바꿔 견줍니다." }
             ],
-            "links": ["game-object", "shader", "camera"],
+            "links": ["game-object", "shader", "camera", "transform-order-switch"],
             "picture": [
                 { "shape": "rect", "x": 16, "y": 92, "w": 26, "h": 26, "fill": "box" },
                 { "shape": "line", "points": [[48,105],[70,105]], "arrow": "end" },
@@ -2012,15 +2033,16 @@
             "file": "Camera.cpp",
             "role": "어디에서 어디를 보는지 정하고 View 행렬을 만듭니다.",
             "without": "보는 자리를 옮길 수 없습니다.",
-            "limit": "시야각 45도가 코드에 정해져 있습니다.",
+            "limit": "시야각과 투영은 실험실에서만 바꿀 수 있고 장면 파일에 저장하지 않습니다.",
             "unreal": "UCameraComponent와 FMinimalViewInfo입니다.",
             "functions": [
                 { "name": "MoveForward · MoveRight", "description": "보는 방향을 기준으로 움직입니다." },
                 { "name": "Rotate", "description": "마우스 이동만큼 돌리고, 위아래는 뒤집히지 않게 막습니다." },
                 { "name": "GetViewMatrix", "description": "월드를 카메라 기준으로 바꾸는 행렬을 줍니다." },
-                { "name": "GetProjectionMatrix", "description": "원근을 만드는 행렬을 줍니다." }
+                { "name": "GetProjectionMatrix", "description": "원근이나 직교 투영 행렬을 줍니다." },
+                { "name": "SetPerspective · SetOrthographic · SetClipPlanes", "description": "실험실이 투영 방법과 가까운 면, 먼 면을 바꿉니다." }
             ],
-            "links": ["editor-camera", "frustum", "viewport-picker", "scene-constants", "shadow-camera"],
+            "links": ["editor-camera", "frustum", "viewport-picker", "scene-constants", "shadow-camera", "projection-switch", "clip-plane-switch"],
             "picture": [
                 { "shape": "circle", "x": 64, "y": 108, "r": 9, "fill": "dot" },
                 { "shape": "line", "points": [[64,108],[268,108]], "arrow": "end" },
@@ -2120,11 +2142,11 @@
             "unreal": "레벨 에디터 전체를 묶는 SLevelEditor입니다.",
             "functions": [
                 { "name": "Update", "description": "입력 → 패널 → 삭제 → 기즈모 → 카메라 → 클릭 순서로 부릅니다." },
-                { "name": "DrawPanels", "description": "패널을 차례로 그립니다." },
+                { "name": "DrawPanels", "description": "패널과 실험실 창을 차례로 그립니다." },
                 { "name": "ProcessDeleteHotkey", "description": "Delete 키를 새로 눌렀을 때만 삭제를 요청합니다." },
                 { "name": "ProcessPicking", "description": "클릭해도 되는 때인지 보고 고른 물체를 바꿉니다." }
             ],
-            "links": ["editor-selection", "editor-camera", "transform-gizmo", "viewport-picker", "create-panel", "hierarchy-panel", "inspector-panel", "engine-guide-window", "style-panel"],
+            "links": ["editor-selection", "editor-camera", "transform-gizmo", "viewport-picker", "create-panel", "hierarchy-panel", "inspector-panel", "engine-guide-window", "style-panel", "graphics-lab"],
             "picture": [
                 { "shape": "rect", "x": 14, "y": 30, "w": 84, "h": 40, "fill": "box" },
                 { "shape": "text", "x": 56, "y": 50, "size": 14, "text": "입력" },
@@ -2190,9 +2212,10 @@
                 { "name": "GetCreatePanel · GetHierarchyPanel", "description": "왼쪽 패널의 자리를 줍니다." },
                 { "name": "GetInspectorPanel · GetStylePanel", "description": "오른쪽 패널의 자리를 줍니다." },
                 { "name": "GetGizmoToolbar · GetViewportHelpBar", "description": "위와 아래 막대의 자리를 줍니다." },
+                { "name": "GetLabWindow", "description": "실험실 창을 처음 열 오른쪽 자리를 줍니다." },
                 { "name": "BeginPanel", "description": "정해진 자리에 패널을 시작합니다." }
             ],
-            "links": ["create-panel", "hierarchy-panel", "inspector-panel", "viewport-help-bar", "transform-gizmo", "style-panel"],
+            "links": ["create-panel", "hierarchy-panel", "inspector-panel", "viewport-help-bar", "transform-gizmo", "style-panel", "graphics-lab"],
             "picture": [
                 { "shape": "rect", "x": 10, "y": 10, "w": 320, "h": 160, "fill": "none" },
                 { "shape": "rect", "x": 18, "y": 18, "w": 76, "h": 52, "fill": "box" },
@@ -2222,9 +2245,10 @@
                 { "name": "Initialize", "description": "Win32와 DirectX 12 연결을 준비합니다." },
                 { "name": "HandleMessage", "description": "창으로 들어온 메시지를 ImGui에 전합니다." },
                 { "name": "BeginFrame", "description": "이번 프레임의 UI를 시작합니다." },
-                { "name": "Render", "description": "장면을 그린 화면 위에 UI를 덧그립니다." }
+                { "name": "Render", "description": "장면을 그린 화면 위에 UI를 덧그립니다." },
+                { "name": "ShowTexture", "description": "GPU 텍스처 하나를 ImGui 창에 그릴 수 있게 SRV를 만듭니다. 실험실이 그림자 맵을 보여 줄 때 씁니다." }
             ],
-            "links": ["imgui-descriptors", "scene-editor", "win32-window", "d3d12-context", "swapchain"],
+            "links": ["imgui-descriptors", "scene-editor", "win32-window", "d3d12-context", "swapchain", "shadow-map-switch"],
             "picture": [
                 { "shape": "rect", "x": 14, "y": 44, "w": 130, "h": 84, "fill": "box" },
                 { "shape": "text", "x": 79, "y": 77.5, "size": 14, "text": "장면의 평균" },
@@ -2478,10 +2502,10 @@
             "limit": "항목이 코드에 적혀 있어 늘리려면 코드를 고쳐야 합니다.",
             "unreal": "뷰포트 아래쪽 도구 막대와 비슷합니다.",
             "functions": [
-                { "name": "Draw", "description": "일곱 가지 물음표와 Guide 버튼을 그립니다." },
+                { "name": "Draw", "description": "일곱 가지 물음표와 Lab 버튼, Guide 버튼을 그리고 Lab 옆에도 물음표를 붙입니다." },
                 { "name": "DrawItem", "description": "기능 이름 옆에 물음표를 하나 붙입니다." }
             ],
-            "links": ["editor-layout", "scene-editor", "guide-help-button"],
+            "links": ["editor-layout", "scene-editor", "guide-help-button", "graphics-lab"],
             "picture": [
                 { "shape": "rect", "x": 6, "y": 22, "w": 328, "h": 40, "fill": "box" },
                 { "shape": "text", "x": 34, "y": 42, "size": 12, "text": "Look ?" },
@@ -2576,6 +2600,7 @@
             "functions": [
                 { "name": "Read", "description": "파일 전체를 읽어 내용으로 돌려줍니다." },
                 { "name": "ReadCard", "description": "카드의 글과 그림을 읽습니다." },
+                { "name": "ReadFeature", "description": "기능의 설명, 면접 질문, 순서를 읽습니다." },
                 { "name": "ReadShape", "description": "그림의 상자, 선, 원, 글자를 읽습니다." },
                 { "name": "ReadStage", "description": "단계의 글과 커밋을 읽습니다." },
                 { "name": "CopyGroupToCards", "description": "묶음의 이름과 색을 카드에 적어 둡니다." }
@@ -2707,7 +2732,7 @@
                 { "name": "DrawAtRight", "description": "패널 오른쪽 끝에 맞춰 그립니다." },
                 { "name": "GetReservedWidth", "description": "물음표 자리로 남겨 둘 폭을 줍니다." }
             ],
-            "links": ["engine-guide-window", "create-panel", "inspector-panel", "viewport-help-bar"],
+            "links": ["engine-guide-window", "create-panel", "inspector-panel", "viewport-help-bar", "graphics-lab"],
             "picture": [
                 { "shape": "rect", "x": 14, "y": 40, "w": 140, "h": 100, "fill": "box" },
                 { "shape": "rect", "x": 26, "y": 56, "w": 78, "h": 30, "fill": "box" },
@@ -2834,7 +2859,7 @@
             "limit": "순서는 JSON에 적어 둔 것입니다. 실제로 실행된 순서를 기록하지는 않습니다.",
             "unreal": "블루프린트의 실행 흐름을 글로 적은 것과 비슷합니다.",
             "functions": [
-                { "name": "Draw", "description": "순서마다 카드 이름, 함수, 설명을 그립니다." },
+                { "name": "Draw", "description": "면접 질문이 있으면 먼저 보여 주고, 순서마다 카드 이름, 함수, 설명을 그립니다." },
                 { "name": "DrawStepMarker", "description": "번호와 다음으로 이어지는 선을 그립니다." }
             ],
             "links": ["guide-card-grid", "guide-theme", "guide-navigation", "engine-guide-window"],
@@ -2960,7 +2985,8 @@
             "functions": [
                 { "name": "FrameCount", "description": "백버퍼와 명령 할당자의 수입니다." },
                 { "name": "SceneTargetFormat", "description": "장면을 그릴 sRGB 형식입니다." },
-                { "name": "SceneSampleCount", "description": "한 픽셀에 둘 표본의 수입니다." },
+                { "name": "SceneLinearTargetFormat", "description": "실험실에서 sRGB 저장을 끄면 쓰는, 값을 그대로 저장하는 형식입니다." },
+                { "name": "SceneSampleCount", "description": "처음에 한 픽셀에 둘 표본의 수입니다. 실험실에서 바꿀 수 있습니다." },
                 { "name": "DepthFormat", "description": "깊이의 형식입니다." }
             ],
             "links": ["swapchain", "scene-target", "depth-buffer", "pipeline"],
@@ -2992,9 +3018,10 @@
             "functions": [
                 { "name": "visibleObjects", "description": "이 패스가 그릴 물체입니다." },
                 { "name": "constants", "description": "물체와 재질의 값을 연결해 줍니다." },
-                { "name": "shadowMap", "description": "그림자를 쓰거나 읽을 때 씁니다." }
+                { "name": "shadowMap", "description": "그림자를 쓰거나 읽을 때 씁니다." },
+                { "name": "lab · pipelines", "description": "실험실 설정과, 그 설정에 맞는 PSO를 꺼낼 캐시입니다." }
             ],
-            "links": ["scene-renderer", "shadow-pass", "toon-pass", "outline-pass"],
+            "links": ["scene-renderer", "shadow-pass", "toon-pass", "outline-pass", "pipeline-cache", "lab-values"],
             "picture": [
                 { "shape": "rect", "x": 14, "y": 24, "w": 130, "h": 132, "fill": "box" },
                 { "shape": "text", "x": 79, "y": 38, "size": 14, "text": "묶음" },
@@ -3107,7 +3134,7 @@
             "unreal": "데이터 테이블의 행 구조체입니다.",
             "functions": [
                 { "name": "GuideCard", "description": "클래스 하나를 설명하는 카드입니다." },
-                { "name": "GuideFeature · GuideStep", "description": "기능과 거쳐 가는 순서입니다." },
+                { "name": "GuideFeature · GuideStep", "description": "기능과 거쳐 가는 순서입니다. 실험실 기능은 면접 질문과 답도 담습니다." },
                 { "name": "GuideStage · GuideCommit", "description": "단계와 그 커밋에서 생긴 카드입니다." },
                 { "name": "GuideShape", "description": "카드 그림을 이루는 도형입니다." }
             ],
@@ -3131,6 +3158,898 @@
                 { "shape": "rect", "x": 198, "y": 66, "w": 122, "h": 40, "fill": "box" },
                 { "shape": "text", "x": 259, "y": 77.5, "size": 14, "text": "단계" },
                 { "shape": "text", "x": 259, "y": 94.5, "size": 14, "text": "커밋과 카드" }
+            ]
+        },
+        {
+            "id": "graphics-lab",
+            "name": "GraphicsLab",
+            "file": "GraphicsLab.cpp",
+            "role": "면접에서 자주 묻는 그래픽스 개념을 스위치로 켜고 끄며 화면으로 확인하는 창입니다.",
+            "without": "개념을 글로만 외우게 되고, 값을 바꾸면 화면이 어떻게 달라지는지 볼 수 없습니다.",
+            "limit": "스위치 값을 파일에 저장하지 않습니다. 엔진을 다시 켜면 모두 기본값입니다.",
+            "unreal": "r.으로 시작하는 콘솔 변수와 뷰 모드, stat 명령을 한 창에 모은 것과 비슷합니다.",
+            "functions": [
+                { "name": "Draw", "description": "창이 열려 있으면 스위치를 그리고, 컬링 시야를 고정했으면 창을 닫아도 그 모서리를 그립니다." },
+                { "name": "Toggle · IsOpen", "description": "아래 막대의 Lab 버튼이 창을 열고 닫습니다." },
+                { "name": "DrawSwitches", "description": "일곱 묶음의 접는 제목 아래에서 스위치 클래스의 Draw를 차례로 부릅니다." },
+                { "name": "GetRenderState · GetShaderValues", "description": "PSO와 CPU가 쓸 값과, 셰이더가 읽을 값을 렌더러에 줍니다." },
+                { "name": "ApplyToCamera", "description": "투영과 클립 평면 값을 그리기 전에 카메라에 넣습니다." },
+                { "name": "TakeRequests", "description": "PSO 비우기와 미리 만들기처럼 한 번만 할 요청을 꺼내고 비웁니다." },
+                { "name": "Reset", "description": "모든 스위치를 실험실이 없을 때의 엔진 값으로 되돌립니다." }
+            ],
+            "links": ["viewport-help-bar", "scene-editor", "lab-values", "d3d12-context", "scene-renderer", "guide-help-button", "editor-layout", "camera"],
+            "picture": [
+                { "shape": "rect", "x": 14, "y": 12, "w": 170, "h": 156, "fill": "box" },
+                { "shape": "line", "points": [[14,34],[184,34]] },
+                { "shape": "text", "x": 99, "y": 23, "size": 12, "text": "Graphics Lab" },
+                { "shape": "rect", "x": 26, "y": 47, "w": 14, "h": 14, "fill": "highlight" },
+                { "shape": "text", "x": 48, "y": 54, "size": 12, "text": "Depth Test", "align": "left" },
+                { "shape": "circle", "x": 166, "y": 54, "r": 8, "fill": "none" },
+                { "shape": "text", "x": 166, "y": 54, "size": 11, "text": "?" },
+                { "shape": "rect", "x": 26, "y": 77, "w": 14, "h": 14, "fill": "highlight" },
+                { "shape": "text", "x": 48, "y": 84, "size": 12, "text": "MSAA 4x", "align": "left" },
+                { "shape": "circle", "x": 166, "y": 84, "r": 8, "fill": "none" },
+                { "shape": "text", "x": 166, "y": 84, "size": 11, "text": "?" },
+                { "shape": "rect", "x": 26, "y": 107, "w": 14, "h": 14, "fill": "none" },
+                { "shape": "text", "x": 48, "y": 114, "size": 12, "text": "Instancing", "align": "left" },
+                { "shape": "circle", "x": 166, "y": 114, "r": 8, "fill": "none" },
+                { "shape": "text", "x": 166, "y": 114, "size": 11, "text": "?" },
+                { "shape": "rect", "x": 26, "y": 137, "w": 14, "h": 14, "fill": "highlight" },
+                { "shape": "text", "x": 48, "y": 144, "size": 12, "text": "Sort glass", "align": "left" },
+                { "shape": "circle", "x": 166, "y": 144, "r": 8, "fill": "none" },
+                { "shape": "text", "x": 166, "y": 144, "size": 11, "text": "?" },
+                { "shape": "rect", "x": 222, "y": 14, "w": 110, "h": 40, "fill": "highlight" },
+                { "shape": "text", "x": 277, "y": 34, "size": 13, "text": "PSO · CPU 값" },
+                { "shape": "rect", "x": 222, "y": 70, "w": 110, "h": 40, "fill": "highlight" },
+                { "shape": "text", "x": 277, "y": 90, "size": 13, "text": "셰이더 값" },
+                { "shape": "rect", "x": 222, "y": 126, "w": 110, "h": 40, "fill": "box" },
+                { "shape": "text", "x": 277, "y": 146, "size": 13, "text": "도감 설명" },
+                { "shape": "line", "points": [[184,62],[220,38]], "arrow": "end" },
+                { "shape": "line", "points": [[184,96],[220,90]], "arrow": "end" },
+                { "shape": "line", "points": [[174,144],[220,146]], "arrow": "end" }
+            ]
+        },
+        {
+            "id": "cube-field-pass",
+            "name": "CubeFieldPass",
+            "file": "CubeFieldPass.cpp",
+            "role": "장면 뒤쪽에 같은 큐브를 격자로 늘어놓고, 인스턴싱 한 번이나 큐브마다 그리기 명령 하나씩으로 그립니다.",
+            "without": "그리기 명령 수에 따라 CPU 시간이 어떻게 달라지는지 견줄, 많은 물체가 없습니다.",
+            "limit": "큐브는 움직이지 않고 절두체 컬링도 하지 않습니다. 한 변에 128개, 모두 16,384개까지입니다.",
+            "unreal": "같은 메시를 한 번에 많이 그리는 Instanced Static Mesh(ISM) 컴포넌트입니다.",
+            "functions": [
+                { "name": "CreatePipelineSettings", "description": "VSField와 PSField로 그리고, 오버드로우 보기를 켜면 더하는 섞기로 바꿉니다." },
+                { "name": "Draw", "description": "인스턴싱이면 DrawInstances를 한 번 부르고, 아니면 큐브마다 번호를 b3에 넣고 한 번씩 부릅니다." },
+                { "name": "GetRecordMilliseconds · GetDrawCallCount", "description": "명령을 기록하는 데 CPU가 쓴 시간과 그리기 명령 수입니다." }
+            ],
+            "links": ["instancing-switch", "overdraw-switch", "mesh", "pipeline-cache", "shader", "root-signature", "scene-renderer", "render-pass-context"],
+            "picture": [
+                { "shape": "rect", "x": 16, "y": 40, "w": 18, "h": 18, "fill": "box" },
+                { "shape": "rect", "x": 40, "y": 40, "w": 18, "h": 18, "fill": "box" },
+                { "shape": "rect", "x": 64, "y": 40, "w": 18, "h": 18, "fill": "box" },
+                { "shape": "rect", "x": 88, "y": 40, "w": 18, "h": 18, "fill": "box" },
+                { "shape": "rect", "x": 16, "y": 64, "w": 18, "h": 18, "fill": "box" },
+                { "shape": "rect", "x": 40, "y": 64, "w": 18, "h": 18, "fill": "box" },
+                { "shape": "rect", "x": 64, "y": 64, "w": 18, "h": 18, "fill": "box" },
+                { "shape": "rect", "x": 88, "y": 64, "w": 18, "h": 18, "fill": "box" },
+                { "shape": "rect", "x": 16, "y": 88, "w": 18, "h": 18, "fill": "box" },
+                { "shape": "rect", "x": 40, "y": 88, "w": 18, "h": 18, "fill": "box" },
+                { "shape": "rect", "x": 64, "y": 88, "w": 18, "h": 18, "fill": "box" },
+                { "shape": "rect", "x": 88, "y": 88, "w": 18, "h": 18, "fill": "box" },
+                { "shape": "text", "x": 61, "y": 124, "size": 13, "text": "같은 큐브 N개" },
+                { "shape": "rect", "x": 140, "y": 18, "w": 190, "h": 54, "fill": "highlight" },
+                { "shape": "text", "x": 235, "y": 36, "size": 14, "text": "인스턴싱" },
+                { "shape": "text", "x": 235, "y": 56, "size": 13, "text": "그리기 명령 1개" },
+                { "shape": "rect", "x": 140, "y": 100, "w": 190, "h": 54, "fill": "box" },
+                { "shape": "text", "x": 235, "y": 118, "size": 14, "text": "큐브마다 따로" },
+                { "shape": "text", "x": 235, "y": 138, "size": 13, "text": "그리기 명령 N개" },
+                { "shape": "line", "points": [[110,56],[138,45]], "arrow": "end" },
+                { "shape": "line", "points": [[110,84],[138,127]], "arrow": "end" },
+                { "shape": "text", "x": 235, "y": 170, "size": 12, "text": "SV_InstanceID로 자리 계산" }
+            ]
+        },
+        {
+            "id": "glass-pass",
+            "name": "GlassPass",
+            "file": "GlassPass.cpp",
+            "role": "불투명한 물체를 모두 그린 뒤, 반투명한 유리판 세 장을 뒤의 색과 섞어 그립니다.",
+            "without": "그리는 순서와 깊이 기록이 반투명한 색을 어떻게 바꾸는지 볼 수 없습니다.",
+            "limit": "판마다 가운데까지의 거리로 정렬합니다. 서로 엇갈려 꽂힌 판은 판 단위 정렬로 맞출 수 없습니다.",
+            "unreal": "Translucent 머티리얼을 불투명한 패스 뒤에 거리순으로 그리는 반투명 패스입니다.",
+            "functions": [
+                { "name": "CreatePipelineSettings", "description": "알파 섞기를 켜고 양면을 그리며, 실험실 설정에 따라 깊이를 남기거나 남기지 않습니다." },
+                { "name": "Draw", "description": "정렬을 켜면 카메라에서 먼 판부터, 끄면 적어 둔 순서대로 판의 자리와 색을 b3에 넣고 그립니다." }
+            ],
+            "links": ["transparency-switch", "scene-renderer", "mesh", "pipeline-cache", "shader", "render-pass-context", "root-signature"],
+            "picture": [
+                { "shape": "line", "points": [[36,92],[326,92]], "dashed": true, "arrow": "end" },
+                { "shape": "circle", "x": 26, "y": 92, "r": 8, "fill": "dot" },
+                { "shape": "text", "x": 26, "y": 114, "size": 12, "text": "카메라" },
+                { "shape": "rect", "x": 96, "y": 46, "w": 14, "h": 92, "fill": "highlight" },
+                { "shape": "text", "x": 103, "y": 34, "size": 13, "text": "3" },
+                { "shape": "rect", "x": 176, "y": 38, "w": 14, "h": 92, "fill": "highlight" },
+                { "shape": "text", "x": 183, "y": 26, "size": 13, "text": "2" },
+                { "shape": "rect", "x": 256, "y": 52, "w": 14, "h": 92, "fill": "highlight" },
+                { "shape": "text", "x": 263, "y": 40, "size": 13, "text": "1" },
+                { "shape": "text", "x": 180, "y": 164, "size": 12, "text": "먼 판부터 그려야 뒤의 색과 맞게 섞입니다" }
+            ]
+        },
+        {
+            "id": "gpu-timer",
+            "name": "GpuTimer",
+            "file": "GpuTimer.cpp",
+            "role": "GPU가 명령을 실행하다 지나간 시각을 Timestamp Query로 찍어, 패스마다 걸린 시간을 잽니다.",
+            "without": "CPU에서 잰 프레임 시간만 보여, GPU가 어느 패스에서 오래 걸렸는지 알 수 없습니다.",
+            "limit": "한 프레임에 시각을 8개까지 찍습니다. 같은 프레임 칸을 다시 쓸 때 읽으므로 결과는 두 프레임 늦게 보입니다.",
+            "unreal": "stat gpu와 ProfileGPU가 쓰는 GPU 타임스탬프입니다.",
+            "functions": [
+                { "name": "Initialize", "description": "시각을 담을 Query Heap과 CPU가 읽을 Readback 버퍼를 만들고, GPU 시계가 1초에 몇 번 째깍이는지 얻습니다." },
+                { "name": "BeginFrame", "description": "이 프레임 칸이 지난번에 찍은 시각을 읽어 구간마다 걸린 시간으로 바꿉니다." },
+                { "name": "Mark", "description": "GPU가 이 명령에 닿은 시각을 찍습니다. 바로 앞의 시각부터 여기까지가 한 구간입니다." },
+                { "name": "EndFrame", "description": "찍은 시각을 Readback 버퍼로 옮기는 명령을 기록합니다." }
+            ],
+            "links": ["gpu-timing-switch", "d3d12-context", "gpu-buffer", "command-context", "fence", "lab-values"],
+            "picture": [
+                { "shape": "text", "x": 170, "y": 24, "size": 12, "text": "패스 사이마다 Mark로 시각을 찍습니다" },
+                { "shape": "rect", "x": 30, "y": 52, "w": 66, "h": 20, "fill": "highlight" },
+                { "shape": "rect", "x": 96, "y": 52, "w": 118, "h": 20, "fill": "box" },
+                { "shape": "rect", "x": 214, "y": 52, "w": 42, "h": 20, "fill": "highlight" },
+                { "shape": "rect", "x": 256, "y": 52, "w": 42, "h": 20, "fill": "box" },
+                { "shape": "line", "points": [[16,84],[326,84]], "arrow": "end" },
+                { "shape": "circle", "x": 30, "y": 84, "r": 5, "fill": "dot" },
+                { "shape": "circle", "x": 96, "y": 84, "r": 5, "fill": "dot" },
+                { "shape": "circle", "x": 214, "y": 84, "r": 5, "fill": "dot" },
+                { "shape": "circle", "x": 256, "y": 84, "r": 5, "fill": "dot" },
+                { "shape": "circle", "x": 298, "y": 84, "r": 5, "fill": "dot" },
+                { "shape": "text", "x": 63, "y": 102, "size": 12, "text": "그림자" },
+                { "shape": "text", "x": 155, "y": 102, "size": 12, "text": "장면" },
+                { "shape": "text", "x": 235, "y": 102, "size": 12, "text": "합치기" },
+                { "shape": "text", "x": 277, "y": 102, "size": 12, "text": "UI" },
+                { "shape": "line", "points": [[170,112],[170,126]], "arrow": "end" },
+                { "shape": "rect", "x": 64, "y": 128, "w": 212, "h": 36, "fill": "box" },
+                { "shape": "text", "x": 170, "y": 146, "size": 12, "text": "Readback 버퍼 → CPU가 읽음" }
+            ]
+        },
+        {
+            "id": "depth-test-switch",
+            "name": "DepthTestSwitch",
+            "file": "DepthTestSwitch.cpp",
+            "role": "깊이 테스트를 끄고 켭니다. 끄면 그린 순서대로 덮여, 나중에 그린 것이 앞으로 나옵니다.",
+            "without": "깊이 버퍼가 그리는 순서와 상관없이 앞뒤를 맞춰 준다는 것을 화면으로 확인할 수 없습니다.",
+            "limit": "깊이 비교를 통째로 끄고 켭니다. 비교 함수를 바꾸거나 Reversed-Z를 써 보지는 못합니다.",
+            "unreal": "머티리얼의 Disable Depth Test 옵션과 같습니다.",
+            "functions": [
+                { "name": "Draw", "description": "Depth Test 체크 상자로 LabRenderState의 depthTest를 바꿉니다. 물체, 외곽선, 큐브 밭, 유리판의 PSO가 모두 따릅니다." }
+            ],
+            "links": ["depth-buffer", "pipeline", "toon-pass", "outline-pass", "graphics-lab", "lab-values"],
+            "picture": [
+                { "shape": "text", "x": 85, "y": 22, "size": 13, "text": "켬: 가까운 것이 앞" },
+                { "shape": "rect", "x": 26, "y": 44, "w": 70, "h": 70, "fill": "box" },
+                { "shape": "text", "x": 46, "y": 58, "size": 12, "text": "멂" },
+                { "shape": "rect", "x": 62, "y": 82, "w": 70, "h": 70, "fill": "highlight" },
+                { "shape": "text", "x": 110, "y": 140, "size": 12, "text": "가까움" },
+                { "shape": "line", "points": [[170,14],[170,170]], "dashed": true },
+                { "shape": "text", "x": 255, "y": 22, "size": 13, "text": "끔: 나중 것이 앞" },
+                { "shape": "rect", "x": 232, "y": 82, "w": 70, "h": 70, "fill": "highlight" },
+                { "shape": "text", "x": 282, "y": 140, "size": 12, "text": "가까움" },
+                { "shape": "rect", "x": 196, "y": 44, "w": 70, "h": 70, "fill": "box" },
+                { "shape": "text", "x": 216, "y": 58, "size": 12, "text": "멂" },
+                { "shape": "text", "x": 85, "y": 168, "size": 12, "text": "깊이로 견줌" },
+                { "shape": "text", "x": 255, "y": 168, "size": 12, "text": "그린 순서대로" }
+            ]
+        },
+        {
+            "id": "face-cull-switch",
+            "name": "FaceCullSwitch",
+            "file": "FaceCullSwitch.cpp",
+            "role": "물체를 그릴 때 버릴 면(None, Front, Back)과, 외곽선이 앞면을 지울지를 고릅니다.",
+            "without": "뒷면을 버려 그릴 양을 줄이는 것과, 뒤집은 껍질 외곽선이 앞면을 지워야 하는 까닭을 볼 수 없습니다.",
+            "limit": "화면에서 정점이 시계 방향으로 도는 면을 앞면으로 정해 두었습니다. 이 방향은 바꿀 수 없습니다.",
+            "unreal": "머티리얼의 Two Sided 옵션과 같습니다. 끄면 뒷면을 버립니다.",
+            "functions": [
+                { "name": "Draw", "description": "Object Cull 목록으로 툰 패스와 큐브 밭이 버릴 면을, 체크 상자로 외곽선 패스가 앞면을 지울지를 바꿉니다." }
+            ],
+            "links": ["pipeline", "toon-pass", "outline-pass", "outline-normal-switch", "graphics-lab", "lab-values"],
+            "picture": [
+                { "shape": "text", "x": 170, "y": 16, "size": 13, "text": "정점이 화면에서 도는 방향" },
+                { "shape": "line", "points": [[40,136],[86,52],[132,136]], "closed": true },
+                { "shape": "text", "x": 86, "y": 40, "size": 13, "text": "1" },
+                { "shape": "text", "x": 142, "y": 144, "size": 13, "text": "2" },
+                { "shape": "text", "x": 30, "y": 144, "size": 13, "text": "3" },
+                { "shape": "line", "points": [[80,84],[100,104],[80,120]], "arrow": "end" },
+                { "shape": "text", "x": 86, "y": 166, "size": 13, "text": "시계 방향: 앞면" },
+                { "shape": "line", "points": [[208,136],[254,52],[300,136]], "closed": true, "dashed": true },
+                { "shape": "text", "x": 254, "y": 40, "size": 13, "text": "1" },
+                { "shape": "text", "x": 198, "y": 144, "size": 13, "text": "2" },
+                { "shape": "text", "x": 310, "y": 144, "size": 13, "text": "3" },
+                { "shape": "line", "points": [[260,84],[240,104],[260,120]], "arrow": "end" },
+                { "shape": "text", "x": 254, "y": 166, "size": 13, "text": "반시계: 뒷면 → 버림" }
+            ]
+        },
+        {
+            "id": "frustum-cull-switch",
+            "name": "FrustumCullSwitch",
+            "file": "FrustumCullSwitch.cpp",
+            "role": "시야(절두체) 밖의 물체를 CPU에서 빼는 컬링을 끄고 켜고, 지금의 시야를 고정해 밖에서 볼 수 있게 합니다.",
+            "without": "컬링이 무엇을 빼는지 볼 수 없습니다. 카메라가 보는 동안에는 빠진 물체가 원래 화면 밖이라 보이지 않습니다.",
+            "limit": "고정한 시야를 선으로만 보여 줍니다. 빛의 시야로 고르는 그림자 쪽 컬링은 고정하지 않습니다.",
+            "unreal": "FreezeRendering 콘솔 명령과 같습니다. 시야를 멈추고 카메라를 빼면 컬링 결과가 보입니다.",
+            "functions": [
+                { "name": "Draw", "description": "Frustum Culling을 끄고 켜고, Freeze culling view를 누른 순간의 View × Projection 행렬을 저장합니다." },
+                { "name": "DrawFrozenView", "description": "고정한 시야의 모서리 열두 개를 지금 카메라로 다시 투영해 화면에 선으로 그립니다." }
+            ],
+            "links": ["frustum", "scene-culler", "scene-visibility", "camera", "render-statistics", "graphics-lab"],
+            "picture": [
+                { "shape": "circle", "x": 24, "y": 92, "r": 7, "fill": "dot" },
+                { "shape": "text", "x": 24, "y": 114, "size": 12, "text": "지금" },
+                { "shape": "line", "points": [[98,92],[232,30],[232,154]], "closed": true, "dashed": true },
+                { "shape": "circle", "x": 98, "y": 92, "r": 4, "fill": "none" },
+                { "shape": "text", "x": 150, "y": 18, "size": 12, "text": "고정한 시야" },
+                { "shape": "rect", "x": 160, "y": 80, "w": 24, "h": 24, "fill": "highlight" },
+                { "shape": "text", "x": 206, "y": 92, "size": 12, "text": "그림" },
+                { "shape": "rect", "x": 262, "y": 36, "w": 24, "h": 24, "fill": "none", "dashed": true },
+                { "shape": "rect", "x": 262, "y": 124, "w": 24, "h": 24, "fill": "none", "dashed": true },
+                { "shape": "text", "x": 274, "y": 92, "size": 12, "text": "빠짐" },
+                { "shape": "text", "x": 170, "y": 170, "size": 12, "text": "고정하고 카메라를 빼면 밖의 물체가 사라집니다" }
+            ]
+        },
+        {
+            "id": "projection-switch",
+            "name": "ProjectionSwitch",
+            "file": "ProjectionSwitch.cpp",
+            "role": "원근 투영과 직교 투영을 바꾸고, 원근의 세로 시야각(FOV)과 직교의 보이는 높이를 정합니다.",
+            "without": "원근 투영이 멀수록 작게 그리는 까닭과 직교 투영의 모습을 같은 장면에서 견줄 수 없습니다.",
+            "limit": "편집기 카메라만 바꿉니다. 그림자를 그리는 빛의 시점은 늘 직교 투영입니다.",
+            "unreal": "카메라의 Projection Mode(Perspective, Orthographic)와 Field of View입니다.",
+            "functions": [
+                { "name": "Draw", "description": "Perspective, Orthographic 단추와 FOV(10~120도) 또는 View Height 끌개를 그립니다." },
+                { "name": "Apply", "description": "그리기 전에 카메라의 SetPerspective나 SetOrthographic을 부릅니다." },
+                { "name": "Reset", "description": "원근 투영, FOV 45도로 되돌립니다." }
+            ],
+            "links": ["camera", "clip-plane-switch", "frustum-cull-switch", "shadow-camera", "graphics-lab"],
+            "picture": [
+                { "shape": "line", "points": [[18,72],[150,22],[150,158],[18,108]], "closed": true },
+                { "shape": "circle", "x": 9, "y": 90, "r": 5, "fill": "dot" },
+                { "shape": "rect", "x": 40, "y": 80, "w": 20, "h": 20, "fill": "highlight" },
+                { "shape": "rect", "x": 120, "y": 80, "w": 20, "h": 20, "fill": "highlight" },
+                { "shape": "text", "x": 84, "y": 172, "size": 12, "text": "원근: 멀수록 작게" },
+                { "shape": "line", "points": [[190,40],[322,40],[322,140],[190,140]], "closed": true },
+                { "shape": "circle", "x": 180, "y": 90, "r": 5, "fill": "dot" },
+                { "shape": "rect", "x": 210, "y": 80, "w": 20, "h": 20, "fill": "highlight" },
+                { "shape": "rect", "x": 290, "y": 80, "w": 20, "h": 20, "fill": "highlight" },
+                { "shape": "text", "x": 256, "y": 172, "size": 12, "text": "직교: 크기 그대로" }
+            ]
+        },
+        {
+            "id": "clip-plane-switch",
+            "name": "ClipPlaneSwitch",
+            "file": "ClipPlaneSwitch.cpp",
+            "role": "카메라의 가까운 면(near)과 먼 면(far)을 정합니다. 이 사이만 그리고, 깊이 버퍼는 이 사이를 0~1로 나눠 담습니다.",
+            "without": "near를 너무 당기면 옷과 살처럼 가까이 겹친 면의 앞뒤가 픽셀마다 뒤바뀌는 Z-fighting을 볼 수 없습니다.",
+            "limit": "깊이는 D32_FLOAT에 가까울수록 0인 순서로 담습니다. 정밀도를 고르게 펴는 Reversed-Z는 쓰지 않습니다.",
+            "unreal": "near clip plane 값(r.SetNearClipPlane)입니다. 언리얼은 Reversed-Z와 끝이 없는 far를 써서 Z-fighting을 줄입니다.",
+            "functions": [
+                { "name": "Draw", "description": "Near(0.0001~5)와 Far(1~10000)를 로그 끌개로 고릅니다." },
+                { "name": "Apply", "description": "그리기 전에 카메라의 SetClipPlanes를 부릅니다." },
+                { "name": "Reset", "description": "near 0.1, far 100으로 되돌립니다." }
+            ],
+            "links": ["camera", "depth-buffer", "projection-switch", "debug-view-switch", "graphics-lab"],
+            "picture": [
+                { "shape": "line", "points": [[30,150],[318,150]], "arrow": "end" },
+                { "shape": "line", "points": [[30,150],[30,18]], "arrow": "end" },
+                { "shape": "text", "x": 62, "y": 18, "size": 12, "text": "깊이 값" },
+                { "shape": "line", "points": [[30,30],[318,30]], "dashed": true },
+                { "shape": "text", "x": 20, "y": 30, "size": 12, "text": "1" },
+                { "shape": "line", "points": [[34,150],[40,96],[48,72],[60,56],[84,45],[130,38],[200,34],[310,31]] },
+                { "shape": "text", "x": 30, "y": 166, "size": 12, "text": "near" },
+                { "shape": "text", "x": 300, "y": 166, "size": 12, "text": "거리" },
+                { "shape": "text", "x": 196, "y": 82, "size": 12, "text": "가까운 곳에 값이 몰립니다" },
+                { "shape": "text", "x": 196, "y": 106, "size": 12, "text": "먼 곳은 차이가 작아 앞뒤가 뒤바뀝니다" }
+            ]
+        },
+        {
+            "id": "transform-order-switch",
+            "name": "TransformOrderSwitch",
+            "file": "TransformOrderSwitch.cpp",
+            "role": "물체의 크기(S), 회전(R), 위치(T) 행렬을 곱하는 순서를 SRT, TRS, RTS 중에서 고릅니다.",
+            "without": "행렬 곱의 순서가 왜 크기 → 회전 → 위치여야 하는지 화면으로 확인할 수 없습니다.",
+            "limit": "SRT가 아니면 물체를 감싼 상자와 그려지는 자리가 달라져 절두체 컬링을 하지 않습니다. 클릭으로 고르기와 기즈모는 늘 SRT로 계산합니다.",
+            "unreal": "FTransform이 크기 → 회전 → 이동 순서로 행렬을 만드는 것과 같습니다.",
+            "functions": [
+                { "name": "Draw", "description": "Order 목록으로 LabRenderState의 transformOrder를 바꾸고, SRT가 아니면 컬링을 건너뛴다고 알립니다." }
+            ],
+            "links": ["transform", "scene-renderer", "scene-culler", "frustum-cull-switch", "graphics-lab"],
+            "picture": [
+                { "shape": "text", "x": 85, "y": 18, "size": 13, "text": "S → R → T" },
+                { "shape": "text", "x": 255, "y": 18, "size": 13, "text": "T → R → S" },
+                { "shape": "line", "points": [[170,30],[170,170]], "dashed": true },
+                { "shape": "circle", "x": 36, "y": 132, "r": 4, "fill": "dot" },
+                { "shape": "line", "points": [[40,128],[104,92]], "arrow": "end" },
+                { "shape": "rect", "x": 108, "y": 66, "w": 32, "h": 32, "fill": "highlight", "rotation": 30 },
+                { "shape": "text", "x": 85, "y": 162, "size": 12, "text": "제자리에서 돌고 옮김" },
+                { "shape": "circle", "x": 206, "y": 132, "r": 4, "fill": "dot" },
+                { "shape": "line", "points": [[210,130],[286,118]], "dashed": true, "arrow": "end" },
+                { "shape": "line", "points": [[290,112],[302,90],[302,72]], "dashed": true, "arrow": "end" },
+                { "shape": "rect", "x": 286, "y": 36, "w": 32, "h": 32, "fill": "highlight", "rotation": 30 },
+                { "shape": "text", "x": 255, "y": 162, "size": 12, "text": "원점을 돌아 다른 자리로" }
+            ]
+        },
+        {
+            "id": "msaa-switch",
+            "name": "MsaaSwitch",
+            "file": "MsaaSwitch.cpp",
+            "role": "한 픽셀에 둘 표본 수를 1, 2, 4, 8 중에서 고릅니다. 이 GPU가 지원하는 수만 고를 수 있습니다.",
+            "without": "표본 수에 따라 가장자리의 계단이 얼마나 줄어드는지 볼 수 없습니다.",
+            "limit": "삼각형의 가장자리만 부드러워집니다. 텍스처 안의 무늬, 그림자 가장자리, 툰 셰이딩의 경계는 그대로입니다.",
+            "unreal": "포워드 렌더러의 r.MSAACount입니다. 디퍼드 렌더러는 MSAA 대신 TAA나 TSR을 씁니다.",
+            "functions": [
+                { "name": "Initialize · IsSupported", "description": "CheckFeatureSupport로 장면의 색 형식과 깊이 형식에서 모두 되는 표본 수를 찾습니다." },
+                { "name": "Draw", "description": "지원하는 표본 수만 단추로 그리고, 고르면 LabRenderState의 sampleCount를 바꿉니다." },
+                { "name": "GetSupportedCounts", "description": "PSO를 미리 만들 때 표본 수마다 만들도록 알려 줍니다." }
+            ],
+            "links": ["scene-target", "d3d12-context", "pipeline-cache", "pipeline", "d3d12-config", "graphics-lab"],
+            "picture": [
+                { "shape": "text", "x": 170, "y": 18, "size": 13, "text": "한 픽셀에 표본 1 · 2 · 4 · 8개" },
+                { "shape": "rect", "x": 14, "y": 40, "w": 66, "h": 66, "fill": "none" },
+                { "shape": "line", "points": [[14,96],[80,54]] },
+                { "shape": "circle", "x": 47, "y": 73, "r": 4, "fill": "box" },
+                { "shape": "text", "x": 47, "y": 122, "size": 13, "text": "1x" },
+                { "shape": "rect", "x": 96, "y": 40, "w": 66, "h": 66, "fill": "none" },
+                { "shape": "line", "points": [[96,96],[162,54]] },
+                { "shape": "circle", "x": 145.5, "y": 89.5, "r": 4, "fill": "dot" },
+                { "shape": "circle", "x": 112.5, "y": 56.5, "r": 4, "fill": "box" },
+                { "shape": "text", "x": 129, "y": 122, "size": 13, "text": "2x" },
+                { "shape": "rect", "x": 178, "y": 40, "w": 66, "h": 66, "fill": "none" },
+                { "shape": "line", "points": [[178,96],[244,54]] },
+                { "shape": "circle", "x": 202.8, "y": 48.2, "r": 4, "fill": "box" },
+                { "shape": "circle", "x": 235.8, "y": 64.8, "r": 4, "fill": "dot" },
+                { "shape": "circle", "x": 186.2, "y": 81.2, "r": 4, "fill": "box" },
+                { "shape": "circle", "x": 219.2, "y": 97.8, "r": 4, "fill": "dot" },
+                { "shape": "text", "x": 211, "y": 122, "size": 13, "text": "4x" },
+                { "shape": "rect", "x": 260, "y": 40, "w": 66, "h": 66, "fill": "none" },
+                { "shape": "line", "points": [[260,96],[326,54]] },
+                { "shape": "circle", "x": 297.1, "y": 60.6, "r": 3, "fill": "box" },
+                { "shape": "circle", "x": 288.9, "y": 85.4, "r": 3, "fill": "dot" },
+                { "shape": "circle", "x": 313.6, "y": 77.1, "r": 3, "fill": "dot" },
+                { "shape": "circle", "x": 280.6, "y": 52.4, "r": 3, "fill": "box" },
+                { "shape": "circle", "x": 272.4, "y": 93.6, "r": 3, "fill": "dot" },
+                { "shape": "circle", "x": 264.1, "y": 68.9, "r": 3, "fill": "box" },
+                { "shape": "circle", "x": 305.4, "y": 101.9, "r": 3, "fill": "dot" },
+                { "shape": "circle", "x": 321.9, "y": 44.1, "r": 3, "fill": "box" },
+                { "shape": "text", "x": 293, "y": 122, "size": 13, "text": "8x" },
+                { "shape": "text", "x": 170, "y": 152, "size": 12, "text": "덮인 표본의 비율만큼 색을 섞습니다" }
+            ]
+        },
+        {
+            "id": "shadow-map-switch",
+            "name": "ShadowMapSwitch",
+            "file": "ShadowMapSwitch.cpp",
+            "role": "그림자 맵 한 변의 칸 수(256~4096)와 PCF를 바꾸고, 빛에서 본 깊이를 창에 그대로 보여 줍니다.",
+            "without": "그림자의 계단이 그림자 맵의 칸에서 오고, PCF가 그 계단을 흐린다는 것을 볼 수 없습니다.",
+            "limit": "그림자 맵은 한 장입니다. 카메라 가까이에 칸을 더 주는 캐스케이드(CSM)는 없습니다.",
+            "unreal": "r.Shadow.MaxResolution과 r.ShadowQuality로 바꾸는 그림자 해상도와 필터입니다.",
+            "functions": [
+                { "name": "Draw", "description": "Shadow Map 목록과 PCF (16 taps) 체크 상자를 그리고, 지금 그림자 맵을 흑백 그림으로 보여 줍니다." }
+            ],
+            "links": ["shadow-map", "shadow-camera", "shadow-pass", "shader", "imgui-layer", "shadow-bias-switch", "d3d12-context"],
+            "picture": [
+                { "shape": "text", "x": 170, "y": 14, "size": 13, "text": "칸이 적을수록 계단이 큽니다" },
+                { "shape": "rect", "x": 20, "y": 30, "w": 100, "h": 100, "fill": "none" },
+                { "shape": "line", "points": [[20,120],[40,120],[40,100],[60,100],[60,80],[80,80],[80,60],[100,60],[100,40],[120,40]] },
+                { "shape": "text", "x": 70, "y": 150, "size": 12, "text": "PCF 끔: 칸 모양 계단" },
+                { "shape": "line", "points": [[132,80],[198,80]], "arrow": "end" },
+                { "shape": "text", "x": 165, "y": 66, "size": 12, "text": "PCF" },
+                { "shape": "rect", "x": 210, "y": 30, "w": 100, "h": 100, "fill": "none" },
+                { "shape": "line", "points": [[210,130],[310,30]] },
+                { "shape": "line", "points": [[210,116],[296,30]], "dashed": true },
+                { "shape": "line", "points": [[224,130],[310,44]], "dashed": true },
+                { "shape": "text", "x": 260, "y": 150, "size": 12, "text": "PCF 켬: 16자리 평균" }
+            ]
+        },
+        {
+            "id": "shadow-bias-switch",
+            "name": "ShadowBiasSwitch",
+            "file": "ShadowBiasSwitch.cpp",
+            "role": "그림자 맵에 깊이를 쓸 때 표면을 미는 깊이 바이어스, 법선 바이어스, 기울기 비례 바이어스를 바꿉니다.",
+            "without": "바이어스가 없을 때 생기는 줄무늬(섀도 아크네)와, 너무 클 때 그림자가 물체에서 떨어지는 모습을 볼 수 없습니다.",
+            "limit": "배수는 장면 전체에 하나입니다. 물체마다 따로 정하지 않습니다.",
+            "unreal": "라이트의 Shadow Bias와 Shadow Slope Bias 값입니다.",
+            "functions": [
+                { "name": "Draw", "description": "Depth Bias x와 Normal Bias x 배수(0~4)와 Slope-scaled bias 체크 상자를 그립니다." }
+            ],
+            "links": ["shadow-pass", "scene-constants", "shadow-settings", "shader", "shadow-map-switch", "pipeline"],
+            "picture": [
+                { "shape": "text", "x": 85, "y": 18, "size": 13, "text": "바이어스 0" },
+                { "shape": "text", "x": 255, "y": 18, "size": 13, "text": "바이어스가 너무 큼" },
+                { "shape": "line", "points": [[170,30],[170,170]], "dashed": true },
+                { "shape": "line", "points": [[40,36],[70,96]], "arrow": "end" },
+                { "shape": "line", "points": [[14,130],[156,130]] },
+                { "shape": "rect", "x": 18, "y": 118, "w": 9, "h": 12, "fill": "dot" },
+                { "shape": "rect", "x": 35, "y": 118, "w": 9, "h": 12, "fill": "dot" },
+                { "shape": "rect", "x": 52, "y": 118, "w": 9, "h": 12, "fill": "dot" },
+                { "shape": "rect", "x": 69, "y": 118, "w": 9, "h": 12, "fill": "dot" },
+                { "shape": "rect", "x": 86, "y": 118, "w": 9, "h": 12, "fill": "dot" },
+                { "shape": "rect", "x": 103, "y": 118, "w": 9, "h": 12, "fill": "dot" },
+                { "shape": "rect", "x": 120, "y": 118, "w": 9, "h": 12, "fill": "dot" },
+                { "shape": "rect", "x": 137, "y": 118, "w": 9, "h": 12, "fill": "dot" },
+                { "shape": "text", "x": 85, "y": 152, "size": 12, "text": "줄무늬(섀도 아크네)" },
+                { "shape": "line", "points": [[196,36],[224,64]], "arrow": "end" },
+                { "shape": "line", "points": [[184,130],[326,130]] },
+                { "shape": "rect", "x": 214, "y": 70, "w": 30, "h": 60, "fill": "highlight" },
+                { "shape": "rect", "x": 268, "y": 127, "w": 48, "h": 7, "fill": "dot" },
+                { "shape": "text", "x": 255, "y": 152, "size": 12, "text": "그림자가 떠 보임" }
+            ]
+        },
+        {
+            "id": "lighting-model-switch",
+            "name": "LightingModelSwitch",
+            "file": "LightingModelSwitch.cpp",
+            "role": "빛을 받는 정도를 색으로 바꾸는 식을 툰, Lambert, Half Lambert, Blinn-Phong 중에서 고릅니다.",
+            "without": "엔진의 툰 셰이딩이 교과서의 조명 모델과 무엇이 다른지 같은 장면에서 견줄 수 없습니다.",
+            "limit": "빛은 방향광 하나입니다. 물리 기반(PBR)의 거칠기와 금속성은 다루지 않습니다.",
+            "unreal": "언리얼의 기본은 물리 기반인 Default Lit입니다. 툰 셰이딩은 셰이딩 모델을 새로 만들거나 포스트 프로세스로 만듭니다.",
+            "functions": [
+                { "name": "Draw", "description": "Lighting 목록을 그리고, Blinn-Phong일 때는 반사광의 날카로움(Shininess 2~256)도 그립니다." }
+            ],
+            "links": ["shader", "scene-lighting", "material-style", "toon-pass", "scene-constants", "graphics-lab"],
+            "picture": [
+                { "shape": "circle", "x": 74, "y": 94, "r": 58, "fill": "box" },
+                { "shape": "line", "points": [[74,36],[60,64],[56,94],[60,124],[74,152]] },
+                { "shape": "circle", "x": 100, "y": 66, "r": 8, "fill": "highlight" },
+                { "shape": "text", "x": 104, "y": 110, "size": 12, "text": "밝은 면" },
+                { "shape": "text", "x": 38, "y": 110, "size": 12, "text": "그늘" },
+                { "shape": "text", "x": 150, "y": 16, "size": 13, "text": "빛" },
+                { "shape": "line", "points": [[142,24],[116,46]], "arrow": "end" },
+                { "shape": "text", "x": 150, "y": 52, "size": 13, "text": "툰: 두 단으로 끊기", "align": "left" },
+                { "shape": "text", "x": 150, "y": 82, "size": 13, "text": "Lambert: cos만큼", "align": "left" },
+                { "shape": "text", "x": 150, "y": 112, "size": 13, "text": "Half Lambert: 그늘도 밝게", "align": "left" },
+                { "shape": "text", "x": 150, "y": 142, "size": 13, "text": "Blinn-Phong: + 반사광", "align": "left" }
+            ]
+        },
+        {
+            "id": "outline-normal-switch",
+            "name": "OutlineNormalSwitch",
+            "file": "OutlineNormalSwitch.cpp",
+            "role": "외곽선을 밀어낼 방향으로, 베이크한 부드러운 방향과 정점의 법선 중 하나를 고릅니다.",
+            "without": "각진 모서리에서 정점의 법선으로 밀면 외곽선이 갈라진다는 것을 볼 수 없습니다.",
+            "limit": "두 방향만 견줍니다. 화면에서 가장자리를 찾아 외곽선을 그리는 방법은 없습니다.",
+            "unreal": "언리얼에서는 머티리얼의 World Position Offset으로 껍질을 밀거나, 포스트 프로세스로 가장자리를 찾습니다.",
+            "functions": [
+                { "name": "Draw", "description": "Baked normal과 Vertex normal 단추로 LabShaderValues의 outlineNormalSource를 바꿉니다." }
+            ],
+            "links": ["outline-normal-baker", "outline-pass", "shader", "face-cull-switch", "graphics-lab"],
+            "picture": [
+                { "shape": "text", "x": 85, "y": 16, "size": 13, "text": "정점의 법선" },
+                { "shape": "text", "x": 255, "y": 16, "size": 13, "text": "베이크한 방향" },
+                { "shape": "line", "points": [[170,28],[170,170]], "dashed": true },
+                { "shape": "rect", "x": 44, "y": 50, "w": 76, "h": 76, "fill": "highlight" },
+                { "shape": "line", "points": [[44,38],[120,38]] },
+                { "shape": "line", "points": [[132,50],[132,126]] },
+                { "shape": "line", "points": [[44,138],[120,138]] },
+                { "shape": "line", "points": [[32,50],[32,126]] },
+                { "shape": "line", "points": [[120,50],[120,30]], "arrow": "end" },
+                { "shape": "line", "points": [[120,50],[140,50]], "arrow": "end" },
+                { "shape": "text", "x": 85, "y": 160, "size": 12, "text": "모서리에서 끊김" },
+                { "shape": "rect", "x": 214, "y": 50, "w": 76, "h": 76, "fill": "highlight" },
+                { "shape": "line", "points": [[204,40],[300,40],[300,136],[204,136]], "closed": true },
+                { "shape": "line", "points": [[290,50],[308,32]], "arrow": "end" },
+                { "shape": "text", "x": 255, "y": 160, "size": 12, "text": "이어짐" }
+            ]
+        },
+        {
+            "id": "debug-view-switch",
+            "name": "DebugViewSwitch",
+            "file": "DebugViewSwitch.cpp",
+            "role": "최종 색 대신 법선, UV, 깊이 버퍼 값, 선형 깊이, 그림자를 그대로 화면에 칠합니다.",
+            "without": "그림이 이상할 때 어느 단계의 값이 틀렸는지 하나씩 확인할 수 없습니다.",
+            "limit": "툰 패스가 칠하는 물체만 바뀝니다. 외곽선과 큐브 밭, 유리판은 그대로입니다.",
+            "unreal": "뷰 모드의 Buffer Visualization(WorldNormal, SceneDepth)과 같습니다.",
+            "functions": [
+                { "name": "Draw", "description": "Debug View 목록으로 LabShaderValues의 debugView를 바꿉니다." }
+            ],
+            "links": ["shader", "depth-buffer", "clip-plane-switch", "shadow-map", "scene-constants", "graphics-lab"],
+            "picture": [
+                { "shape": "rect", "x": 10, "y": 24, "w": 58, "h": 36, "fill": "box" },
+                { "shape": "text", "x": 39, "y": 42, "size": 12, "text": "법선" },
+                { "shape": "rect", "x": 76, "y": 24, "w": 58, "h": 36, "fill": "box" },
+                { "shape": "text", "x": 105, "y": 42, "size": 12, "text": "UV" },
+                { "shape": "rect", "x": 142, "y": 24, "w": 58, "h": 36, "fill": "highlight" },
+                { "shape": "text", "x": 171, "y": 42, "size": 12, "text": "깊이 값" },
+                { "shape": "rect", "x": 208, "y": 24, "w": 58, "h": 36, "fill": "box" },
+                { "shape": "text", "x": 237, "y": 42, "size": 12, "text": "선형 깊이" },
+                { "shape": "rect", "x": 274, "y": 24, "w": 58, "h": 36, "fill": "box" },
+                { "shape": "text", "x": 303, "y": 42, "size": 12, "text": "그림자" },
+                { "shape": "line", "points": [[171,60],[171,102]], "arrow": "end" },
+                { "shape": "rect", "x": 96, "y": 104, "w": 150, "h": 46, "fill": "none" },
+                { "shape": "text", "x": 171, "y": 127, "size": 13, "text": "화면에 그대로 칠함" },
+                { "shape": "text", "x": 171, "y": 168, "size": 12, "text": "깊이 버퍼 값은 거의 흰색입니다" }
+            ]
+        },
+        {
+            "id": "mipmap-switch",
+            "name": "MipmapSwitch",
+            "file": "MipmapSwitch.cpp",
+            "role": "밉맵을 끄고 켜거나, GPU가 고른 밉맵 단계를 색으로 보여 줍니다. 견주기 좋은 넓은 체크무늬 바닥도 깔 수 있습니다.",
+            "without": "멀리 있는 무늬가 자글거리는 까닭과, GPU가 단계를 고르는 모습을 볼 수 없습니다.",
+            "limit": "끄기는 셰이더가 가장 큰 그림만 읽게 하는 것입니다. 밉맵이 차지한 메모리는 그대로입니다.",
+            "unreal": "텍스처의 Mip Gen Settings와, 밉 단계를 색으로 보는 Required Texture Resolution 뷰 모드입니다.",
+            "functions": [
+                { "name": "Draw", "description": "Off, On, Show levels 단추로 LabShaderValues의 mipmapMode를 바꿉니다." },
+                { "name": "AddCheckerFloor", "description": "넓은 체크무늬 바닥을 장면에 더합니다. 멀어질수록 무늬가 촘촘해져 차이가 잘 보입니다." }
+            ],
+            "links": ["mip-chain-builder", "texture", "shader", "texture-filter-switch", "primitive-geometry", "graphics-lab"],
+            "picture": [
+                { "shape": "line", "points": [[20,160],[320,160],[214,30],[126,30]], "closed": true },
+                { "shape": "line", "points": [[61,110],[279,110]] },
+                { "shape": "line", "points": [[90,74],[230,74]] },
+                { "shape": "line", "points": [[111,48],[209,48]] },
+                { "shape": "text", "x": 170, "y": 136, "size": 12, "text": "0단계" },
+                { "shape": "text", "x": 170, "y": 92, "size": 12, "text": "1" },
+                { "shape": "text", "x": 170, "y": 61, "size": 12, "text": "2" },
+                { "shape": "text", "x": 170, "y": 39, "size": 12, "text": "3" },
+                { "shape": "text", "x": 48, "y": 24, "size": 12, "text": "멀수록" },
+                { "shape": "text", "x": 48, "y": 42, "size": 12, "text": "작은 그림" },
+                { "shape": "text", "x": 294, "y": 62, "size": 12, "text": "끄면" },
+                { "shape": "text", "x": 294, "y": 80, "size": 12, "text": "자글거림" }
+            ]
+        },
+        {
+            "id": "texture-filter-switch",
+            "name": "TextureFilterSwitch",
+            "file": "TextureFilterSwitch.cpp",
+            "role": "텍스처를 읽을 때 칸 사이를 섞는 방법을 Point, Bilinear, Trilinear, Anisotropic 16x 중에서 고릅니다.",
+            "without": "가까이서 칸이 보이는 Point와, 비스듬한 바닥이 흐려지는 Trilinear의 차이를 볼 수 없습니다.",
+            "limit": "모든 재질에 같은 필터를 씁니다. 재질마다 다른 샘플러를 고르지는 않습니다.",
+            "unreal": "텍스처의 Filter(Nearest, Bilinear, Trilinear)와 r.MaxAnisotropy입니다.",
+            "functions": [
+                { "name": "Draw", "description": "Filter 목록으로 LabShaderValues의 textureFilter를 바꿉니다." }
+            ],
+            "links": ["shader", "root-signature", "mipmap-switch", "texture", "graphics-lab"],
+            "picture": [
+                { "shape": "text", "x": 46, "y": 18, "size": 12, "text": "Point" },
+                { "shape": "text", "x": 130, "y": 18, "size": 12, "text": "Bilinear" },
+                { "shape": "text", "x": 214, "y": 18, "size": 12, "text": "Trilinear" },
+                { "shape": "text", "x": 298, "y": 18, "size": 12, "text": "Aniso 16x" },
+                { "shape": "rect", "x": 22, "y": 36, "w": 24, "h": 24, "fill": "highlight" },
+                { "shape": "rect", "x": 22, "y": 36, "w": 48, "h": 48, "fill": "none" },
+                { "shape": "line", "points": [[46,36],[46,84]] },
+                { "shape": "line", "points": [[22,60],[70,60]] },
+                { "shape": "circle", "x": 36, "y": 50, "r": 4, "fill": "dot" },
+                { "shape": "rect", "x": 106, "y": 36, "w": 48, "h": 48, "fill": "highlight" },
+                { "shape": "line", "points": [[130,36],[130,84]] },
+                { "shape": "line", "points": [[106,60],[154,60]] },
+                { "shape": "circle", "x": 126, "y": 56, "r": 4, "fill": "dot" },
+                { "shape": "rect", "x": 184, "y": 36, "w": 40, "h": 40, "fill": "highlight" },
+                { "shape": "line", "points": [[204,36],[204,76]] },
+                { "shape": "line", "points": [[184,56],[224,56]] },
+                { "shape": "rect", "x": 230, "y": 44, "w": 20, "h": 20, "fill": "highlight" },
+                { "shape": "line", "points": [[240,44],[240,64]] },
+                { "shape": "line", "points": [[230,54],[250,54]] },
+                { "shape": "circle", "x": 202, "y": 54, "r": 4, "fill": "dot" },
+                { "shape": "rect", "x": 270, "y": 52, "w": 60, "h": 18, "fill": "highlight", "rotation": -30 },
+                { "shape": "circle", "x": 284.4, "y": 70, "r": 3, "fill": "dot" },
+                { "shape": "circle", "x": 294.8, "y": 64, "r": 3, "fill": "dot" },
+                { "shape": "circle", "x": 305.2, "y": 58, "r": 3, "fill": "dot" },
+                { "shape": "circle", "x": 315.6, "y": 52, "r": 3, "fill": "dot" },
+                { "shape": "text", "x": 46, "y": 100, "size": 12, "text": "1칸" },
+                { "shape": "text", "x": 130, "y": 100, "size": 12, "text": "4칸" },
+                { "shape": "text", "x": 214, "y": 100, "size": 11, "text": "두 단계 × 4칸" },
+                { "shape": "text", "x": 298, "y": 100, "size": 11, "text": "길게 여러 번" },
+                { "shape": "text", "x": 170, "y": 140, "size": 12, "text": "비스듬한 바닥은 Anisotropic이 가장 선명합니다" }
+            ]
+        },
+        {
+            "id": "srgb-switch",
+            "name": "SrgbSwitch",
+            "file": "SrgbSwitch.cpp",
+            "role": "색을 sRGB와 선형 공간 사이에서 바꾸는 두 곳, 텍스처를 읽을 때와 화면에 저장할 때를 따로 끕니다.",
+            "without": "빛 계산을 선형 공간에서 해야 하는 까닭과 sRGB 형식이 대신해 주는 일을 볼 수 없습니다.",
+            "limit": "편집기 창의 색은 늘 그대로입니다. HDR 화면이나 넓은 색 영역은 다루지 않습니다.",
+            "unreal": "텍스처의 sRGB 체크 상자와, 장면을 선형으로 그린 뒤 마지막에 감마를 거는 톤 매퍼입니다.",
+            "functions": [
+                { "name": "Draw", "description": "sRGB texture read와 sRGB target write 체크 상자로 LabRenderState의 srgbTexture와 srgbTarget을 바꿉니다." }
+            ],
+            "links": ["texture", "texture-heap", "scene-target", "d3d12-config", "resource-manager", "shader", "graphics-lab"],
+            "picture": [
+                { "shape": "text", "x": 170, "y": 22, "size": 12, "text": "빛은 선형 공간에서 더해야 맞습니다" },
+                { "shape": "rect", "x": 6, "y": 64, "w": 72, "h": 44, "fill": "box" },
+                { "shape": "text", "x": 42, "y": 86, "size": 13, "text": "텍스처" },
+                { "shape": "rect", "x": 134, "y": 64, "w": 72, "h": 44, "fill": "highlight" },
+                { "shape": "text", "x": 170, "y": 86, "size": 13, "text": "빛 계산" },
+                { "shape": "rect", "x": 262, "y": 64, "w": 72, "h": 44, "fill": "box" },
+                { "shape": "text", "x": 298, "y": 86, "size": 13, "text": "화면" },
+                { "shape": "line", "points": [[78,86],[132,86]], "arrow": "end" },
+                { "shape": "line", "points": [[206,86],[260,86]], "arrow": "end" },
+                { "shape": "text", "x": 105, "y": 52, "size": 12, "text": "읽을 때" },
+                { "shape": "text", "x": 233, "y": 52, "size": 12, "text": "저장할 때" },
+                { "shape": "text", "x": 105, "y": 124, "size": 12, "text": "sRGB → 선형" },
+                { "shape": "text", "x": 233, "y": 124, "size": 12, "text": "선형 → sRGB" },
+                { "shape": "text", "x": 105, "y": 150, "size": 12, "text": "끄면 바래 보임" },
+                { "shape": "text", "x": 233, "y": 150, "size": 12, "text": "끄면 어두워짐" }
+            ]
+        },
+        {
+            "id": "instancing-switch",
+            "name": "InstancingSwitch",
+            "file": "InstancingSwitch.cpp",
+            "role": "큐브 밭을 켜고 한 변의 개수(8~128)와 인스턴싱을 바꿔, 그리기 명령 수와 CPU, GPU 시간을 견줍니다.",
+            "without": "같은 양을 그려도 그리기 명령이 많으면 CPU가 느려진다는 것을 숫자로 볼 수 없습니다.",
+            "limit": "모든 큐브가 같은 메시이고 위치만 다릅니다. 서로 다른 메시를 명령 하나로 그리는 Indirect Draw는 없습니다.",
+            "unreal": "Instanced Static Mesh와, 같은 메시와 머티리얼의 그리기를 합치는 자동 인스턴싱입니다.",
+            "functions": [
+                { "name": "Draw", "description": "Cube field, Side, Instancing (one draw)을 그리고, 지난 프레임의 그리기 명령 수와 기록 시간을 보여 줍니다." }
+            ],
+            "links": ["cube-field-pass", "mesh", "gpu-timing-switch", "render-statistics", "graphics-lab"],
+            "picture": [
+                { "shape": "rect", "x": 8, "y": 22, "w": 64, "h": 48, "fill": "box" },
+                { "shape": "text", "x": 40, "y": 46, "size": 13, "text": "CPU" },
+                { "shape": "line", "points": [[72,46],[112,46]], "arrow": "end" },
+                { "shape": "rect", "x": 114, "y": 31, "w": 28, "h": 30, "fill": "highlight" },
+                { "shape": "text", "x": 128, "y": 46, "size": 12, "text": "1" },
+                { "shape": "text", "x": 236, "y": 46, "size": 12, "text": "DrawInstances 한 번" },
+                { "shape": "rect", "x": 8, "y": 100, "w": 64, "h": 48, "fill": "box" },
+                { "shape": "text", "x": 40, "y": 124, "size": 13, "text": "CPU" },
+                { "shape": "line", "points": [[72,124],[112,124]], "arrow": "end" },
+                { "shape": "rect", "x": 114, "y": 109, "w": 10, "h": 30, "fill": "box" },
+                { "shape": "rect", "x": 128, "y": 109, "w": 10, "h": 30, "fill": "box" },
+                { "shape": "rect", "x": 142, "y": 109, "w": 10, "h": 30, "fill": "box" },
+                { "shape": "rect", "x": 156, "y": 109, "w": 10, "h": 30, "fill": "box" },
+                { "shape": "rect", "x": 170, "y": 109, "w": 10, "h": 30, "fill": "box" },
+                { "shape": "rect", "x": 184, "y": 109, "w": 10, "h": 30, "fill": "box" },
+                { "shape": "rect", "x": 198, "y": 109, "w": 10, "h": 30, "fill": "box" },
+                { "shape": "rect", "x": 212, "y": 109, "w": 10, "h": 30, "fill": "box" },
+                { "shape": "rect", "x": 226, "y": 109, "w": 10, "h": 30, "fill": "box" },
+                { "shape": "rect", "x": 240, "y": 109, "w": 10, "h": 30, "fill": "box" },
+                { "shape": "text", "x": 292, "y": 124, "size": 12, "text": "× 16,384" },
+                { "shape": "text", "x": 170, "y": 170, "size": 12, "text": "명령마다 CPU가 기록하고 GPU가 확인합니다" }
+            ]
+        },
+        {
+            "id": "overdraw-switch",
+            "name": "OverdrawSwitch",
+            "file": "OverdrawSwitch.cpp",
+            "role": "한 픽셀을 몇 번 칠했는지를 밝기로 보여 주고, 큐브 밭을 뒤에서부터 그려 견줄 수 있게 합니다.",
+            "without": "불투명한 것을 앞에서부터 그리면 깊이 비교에서 일찍 버려져 덜 칠한다는 것을 볼 수 없습니다.",
+            "limit": "칠할 때마다 같은 주황빛을 더하므로 열 번쯤 칠하면 빨강이 꽉 찹니다. 정확한 횟수는 세지 않습니다.",
+            "unreal": "뷰 모드의 Shader Complexity와 Quad Overdraw입니다.",
+            "functions": [
+                { "name": "Draw", "description": "Overdraw view와 Cube field back to front 체크 상자로 LabRenderState의 두 값을 바꿉니다." }
+            ],
+            "links": ["toon-pass", "outline-pass", "cube-field-pass", "scene-target", "shader", "depth-buffer", "graphics-lab"],
+            "picture": [
+                { "shape": "text", "x": 85, "y": 18, "size": 13, "text": "앞에서부터" },
+                { "shape": "text", "x": 255, "y": 18, "size": 13, "text": "뒤에서부터" },
+                { "shape": "line", "points": [[170,30],[170,170]], "dashed": true },
+                { "shape": "rect", "x": 30, "y": 64, "w": 60, "h": 60, "fill": "highlight" },
+                { "shape": "rect", "x": 50, "y": 50, "w": 60, "h": 60, "fill": "none", "dashed": true },
+                { "shape": "rect", "x": 70, "y": 36, "w": 60, "h": 60, "fill": "none", "dashed": true },
+                { "shape": "text", "x": 85, "y": 142, "size": 12, "text": "가려진 픽셀은 버림" },
+                { "shape": "text", "x": 85, "y": 162, "size": 12, "text": "한 번 칠함" },
+                { "shape": "rect", "x": 240, "y": 36, "w": 60, "h": 60, "fill": "box" },
+                { "shape": "rect", "x": 220, "y": 50, "w": 60, "h": 60, "fill": "box" },
+                { "shape": "rect", "x": 200, "y": 64, "w": 60, "h": 60, "fill": "highlight" },
+                { "shape": "text", "x": 255, "y": 142, "size": 12, "text": "겹친 곳을 또 칠함" },
+                { "shape": "text", "x": 255, "y": 162, "size": 12, "text": "세 번 칠함" }
+            ]
+        },
+        {
+            "id": "gpu-timing-switch",
+            "name": "GpuTimingSwitch",
+            "file": "GpuTimingSwitch.cpp",
+            "role": "GPU가 패스마다 쓴 시간을 보여 주고, Pixel Cost로 픽셀 셰이더를 일부러 무겁게 만듭니다.",
+            "without": "CPU 시간과 GPU 시간을 따로 보지 못해 어느 쪽이 병목인지 가릴 수 없습니다.",
+            "limit": "패스 단위로만 잽니다. 물체 하나하나나 셰이더 안의 병목은 PIX 같은 도구로 봐야 합니다.",
+            "unreal": "stat gpu와 stat unit의 GPU 시간, ProfileGPU입니다.",
+            "functions": [
+                { "name": "Draw", "description": "GPU frame 시간과 구간마다의 시간을 적고, Pixel Cost 끌개(0~64)를 그립니다." }
+            ],
+            "links": ["gpu-timer", "shader", "scene-constants", "instancing-switch", "render-statistics", "graphics-lab"],
+            "picture": [
+                { "shape": "text", "x": 40, "y": 44, "size": 12, "text": "보통" },
+                { "shape": "rect", "x": 80, "y": 32, "w": 14, "h": 24, "fill": "highlight" },
+                { "shape": "text", "x": 128, "y": 44, "size": 12, "text": "0.3 ms" },
+                { "shape": "text", "x": 40, "y": 104, "size": 12, "text": "Cost 64" },
+                { "shape": "rect", "x": 80, "y": 92, "w": 90, "h": 24, "fill": "highlight" },
+                { "shape": "text", "x": 125, "y": 104, "size": 12, "text": "장면 1.7" },
+                { "shape": "rect", "x": 170, "y": 92, "w": 130, "h": 24, "fill": "box" },
+                { "shape": "text", "x": 235, "y": 104, "size": 12, "text": "큐브 밭 2.6" },
+                { "shape": "text", "x": 300, "y": 134, "size": 12, "text": "4.4 ms" },
+                { "shape": "text", "x": 170, "y": 166, "size": 12, "text": "GPU 시간이 늘면 GPU가 병목입니다" }
+            ]
+        },
+        {
+            "id": "pso-warmup-switch",
+            "name": "PsoWarmupSwitch",
+            "file": "PsoWarmupSwitch.cpp",
+            "role": "만든 PSO의 수와 가장 최근에 하나를 만든 시간을 보여 주고, PSO를 모두 버리거나 미리 만들게 합니다.",
+            "without": "처음 쓰는 설정에서 프레임이 멈칫하는 셰이더 컴파일 끊김을 숫자로 볼 수 없습니다.",
+            "limit": "PSO를 파일로 남기지 않아 엔진을 켤 때마다 다시 만듭니다. 미리 만들기는 나올 수 있는 조합을 모두 차례로 만드는 단순한 방법입니다.",
+            "unreal": "PSO 캐시 파일(r.ShaderPipelineCache)과 PSO Precaching입니다.",
+            "functions": [
+                { "name": "Draw", "description": "PSO 수와 만든 시간을 적고, Clear Cache와 Prebuild All을 누르면 LabRequests에 요청을 남깁니다." }
+            ],
+            "links": ["pipeline-cache", "shader-library", "scene-renderer", "d3d12-context", "lab-values", "graphics-lab"],
+            "picture": [
+                { "shape": "rect", "x": 24, "y": 116, "w": 12, "h": 16, "fill": "box" },
+                { "shape": "rect", "x": 44, "y": 116, "w": 12, "h": 16, "fill": "box" },
+                { "shape": "rect", "x": 64, "y": 116, "w": 12, "h": 16, "fill": "box" },
+                { "shape": "rect", "x": 84, "y": 116, "w": 12, "h": 16, "fill": "box" },
+                { "shape": "rect", "x": 104, "y": 116, "w": 12, "h": 16, "fill": "box" },
+                { "shape": "rect", "x": 124, "y": 54, "w": 12, "h": 78, "fill": "highlight" },
+                { "shape": "rect", "x": 144, "y": 116, "w": 12, "h": 16, "fill": "box" },
+                { "shape": "rect", "x": 164, "y": 116, "w": 12, "h": 16, "fill": "box" },
+                { "shape": "rect", "x": 184, "y": 116, "w": 12, "h": 16, "fill": "box" },
+                { "shape": "rect", "x": 204, "y": 116, "w": 12, "h": 16, "fill": "box" },
+                { "shape": "rect", "x": 224, "y": 116, "w": 12, "h": 16, "fill": "box" },
+                { "shape": "rect", "x": 244, "y": 116, "w": 12, "h": 16, "fill": "box" },
+                { "shape": "rect", "x": 264, "y": 116, "w": 12, "h": 16, "fill": "box" },
+                { "shape": "rect", "x": 284, "y": 116, "w": 12, "h": 16, "fill": "box" },
+                { "shape": "line", "points": [[16,132],[324,132]], "arrow": "end" },
+                { "shape": "text", "x": 300, "y": 148, "size": 12, "text": "프레임" },
+                { "shape": "text", "x": 130, "y": 40, "size": 12, "text": "처음 쓰는 PSO: 40 ms" },
+                { "shape": "text", "x": 170, "y": 166, "size": 12, "text": "미리 만들면 322개를 68 ms에" }
+            ]
+        },
+        {
+            "id": "transparency-switch",
+            "name": "TransparencySwitch",
+            "file": "TransparencySwitch.cpp",
+            "role": "반투명한 판 세 장을 켜고, 먼 것부터 그릴지와 깊이를 남길지를 바꿉니다.",
+            "without": "알파 섞기는 그리는 순서에 따라 색이 달라지고, 깊이를 남기면 뒤의 판이 지워진다는 것을 볼 수 없습니다.",
+            "limit": "판 단위로 정렬합니다. 서로 엇갈린 판이나 한 물체 안에서 겹친 면은 순서와 상관없는 투명(OIT)이 있어야 맞습니다.",
+            "unreal": "반투명 물체의 거리순 정렬과 Translucency Sort Priority, 그리고 OIT 옵션(r.OIT.SortedPixels)입니다.",
+            "functions": [
+                { "name": "Draw", "description": "Glass panes, Sort back to front, Write depth 체크 상자로 LabRenderState의 세 값을 바꿉니다." }
+            ],
+            "links": ["glass-pass", "pipeline", "depth-buffer", "overdraw-switch", "graphics-lab"],
+            "picture": [
+                { "shape": "text", "x": 170, "y": 16, "size": 12, "text": "결과 = 앞 색 × α + 이미 칠한 색 × (1 - α)" },
+                { "shape": "line", "points": [[170,30],[170,170]], "dashed": true },
+                { "shape": "text", "x": 85, "y": 40, "size": 13, "text": "먼 것부터" },
+                { "shape": "rect", "x": 26, "y": 56, "w": 56, "h": 56, "fill": "box" },
+                { "shape": "rect", "x": 46, "y": 72, "w": 56, "h": 56, "fill": "box" },
+                { "shape": "rect", "x": 66, "y": 88, "w": 56, "h": 56, "fill": "highlight" },
+                { "shape": "text", "x": 85, "y": 162, "size": 12, "text": "맞게 섞임" },
+                { "shape": "text", "x": 255, "y": 40, "size": 13, "text": "가까운 것부터 + 깊이" },
+                { "shape": "rect", "x": 236, "y": 88, "w": 56, "h": 56, "fill": "highlight" },
+                { "shape": "rect", "x": 216, "y": 72, "w": 56, "h": 56, "fill": "none", "dashed": true },
+                { "shape": "rect", "x": 196, "y": 56, "w": 56, "h": 56, "fill": "none", "dashed": true },
+                { "shape": "text", "x": 255, "y": 162, "size": 12, "text": "뒤의 판이 지워짐" }
+            ]
+        },
+        {
+            "id": "shader-library",
+            "name": "ShaderLibrary",
+            "file": "ShaderLibrary.cpp",
+            "role": "Shader.hlsl의 함수를 한 번씩만 컴파일해 두고, PSO를 만들 때 꺼내 줍니다.",
+            "without": "PSO를 하나 만들 때마다 같은 함수를 다시 컴파일해, PSO가 늘수록 시간이 그만큼 늘어납니다.",
+            "limit": "컴파일한 결과를 파일로 남기지 않습니다. 엔진을 켤 때마다 다시 컴파일합니다.",
+            "unreal": "컴파일한 셰이더를 모아 두는 셰이더 맵입니다. 언리얼은 디스크의 DDC에도 남깁니다.",
+            "functions": [
+                { "name": "Get", "description": "함수 이름과 대상(vs_5_1, ps_5_1)으로 찾고, 처음 찾는 함수는 그 자리에서 컴파일합니다." },
+                { "name": "Clear", "description": "컴파일한 것을 모두 버립니다. 다음 Get은 다시 컴파일합니다." },
+                { "name": "GetCount", "description": "컴파일해 둔 함수의 수입니다." }
+            ],
+            "links": ["pipeline-cache", "shader-compiler", "pipeline", "shader", "pso-warmup-switch"],
+            "picture": [
+                { "shape": "rect", "x": 8, "y": 64, "w": 90, "h": 52, "fill": "box" },
+                { "shape": "text", "x": 53, "y": 90, "size": 13, "text": "Shader.hlsl" },
+                { "shape": "line", "points": [[98,90],[124,90]], "arrow": "end" },
+                { "shape": "rect", "x": 126, "y": 20, "w": 96, "h": 128, "fill": "highlight" },
+                { "shape": "text", "x": 174, "y": 42, "size": 12, "text": "VSMain" },
+                { "shape": "text", "x": 174, "y": 68, "size": 12, "text": "PSMain" },
+                { "shape": "text", "x": 174, "y": 94, "size": 12, "text": "VSOutline" },
+                { "shape": "text", "x": 174, "y": 120, "size": 12, "text": "PSField" },
+                { "shape": "text", "x": 174, "y": 166, "size": 12, "text": "한 번씩만 컴파일" },
+                { "shape": "rect", "x": 256, "y": 18, "w": 74, "h": 34, "fill": "box" },
+                { "shape": "text", "x": 293, "y": 35, "size": 13, "text": "PSO" },
+                { "shape": "rect", "x": 256, "y": 73, "w": 74, "h": 34, "fill": "box" },
+                { "shape": "text", "x": 293, "y": 90, "size": 13, "text": "PSO" },
+                { "shape": "rect", "x": 256, "y": 128, "w": 74, "h": 34, "fill": "box" },
+                { "shape": "text", "x": 293, "y": 145, "size": 13, "text": "PSO" },
+                { "shape": "line", "points": [[222,52],[254,35]], "arrow": "end" },
+                { "shape": "line", "points": [[222,90],[254,90]], "arrow": "end" },
+                { "shape": "line", "points": [[222,128],[254,145]], "arrow": "end" }
+            ]
+        },
+        {
+            "id": "pipeline-cache",
+            "name": "PipelineCache",
+            "file": "PipelineCache.cpp",
+            "role": "설정이 같은 PSO를 한 번만 만들고, 설정을 글자로 바꾼 열쇠로 찾아 다시 씁니다.",
+            "without": "실험실 스위치를 바꿀 때마다 PSO를 새로 만들거나, 나올 수 있는 조합을 처음에 모두 만들어야 합니다.",
+            "limit": "처음 쓰는 설정은 그리는 도중에 만들어 그 프레임이 늦어집니다. 만든 PSO를 파일로 남기지는 않습니다.",
+            "unreal": "그래픽스 PSO 캐시와, 쓸 PSO를 미리 만들어 두는 PSO Precaching입니다.",
+            "functions": [
+                { "name": "Get", "description": "CreateKey로 만든 열쇠로 찾고, 없으면 ShaderLibrary에서 셰이더를 꺼내 그 자리에서 만듭니다." },
+                { "name": "Clear", "description": "만든 PSO와 컴파일한 셰이더를 모두 버립니다. GPU가 다 쓴 뒤에만 부릅니다." },
+                { "name": "GetCount · GetLastBuildMilliseconds", "description": "만든 PSO의 수와, 가장 최근에 하나를 만드는 데 걸린 시간입니다." }
+            ],
+            "links": ["pipeline", "shader-library", "render-pass-context", "scene-renderer", "pso-warmup-switch", "toon-pass"],
+            "picture": [
+                { "shape": "rect", "x": 10, "y": 26, "w": 98, "h": 56, "fill": "box" },
+                { "shape": "text", "x": 59, "y": 45, "size": 14, "text": "설정" },
+                { "shape": "text", "x": 59, "y": 65, "size": 12, "text": "셰이더 · 컬링" },
+                { "shape": "line", "points": [[108,54],[132,54]], "arrow": "end" },
+                { "shape": "rect", "x": 134, "y": 26, "w": 92, "h": 56, "fill": "highlight" },
+                { "shape": "text", "x": 180, "y": 45, "size": 14, "text": "열쇠" },
+                { "shape": "text", "x": 180, "y": 65, "size": 11, "text": "PSMain|Back|4" },
+                { "shape": "line", "points": [[226,46],[252,32]], "arrow": "end" },
+                { "shape": "line", "points": [[226,62],[252,86]], "arrow": "end" },
+                { "shape": "rect", "x": 254, "y": 12, "w": 78, "h": 40, "fill": "box" },
+                { "shape": "text", "x": 293, "y": 32, "size": 12, "text": "있으면 꺼냄" },
+                { "shape": "rect", "x": 254, "y": 66, "w": 78, "h": 40, "fill": "highlight" },
+                { "shape": "text", "x": 293, "y": 86, "size": 12, "text": "없으면 만듦" },
+                { "shape": "text", "x": 170, "y": 132, "size": 12, "text": "처음 쓰는 설정만 그 프레임이 늦어집니다" },
+                { "shape": "text", "x": 170, "y": 158, "size": 12, "text": "첫 PSO 40 ms · 미리 만들기 322개 68 ms" }
+            ]
+        },
+        {
+            "id": "mip-chain-builder",
+            "name": "MipChainBuilder",
+            "file": "MipChainBuilder.cpp",
+            "role": "이미지를 가로세로 절반씩 줄인 그림을 1x1이 될 때까지 만들어 밉맵을 채웁니다.",
+            "without": "멀리 있는 바닥이 큰 그림의 픽셀을 건너뛰며 읽어 무늬가 자글거립니다.",
+            "limit": "CPU에서 이웃한 네 픽셀을 평균하는 가장 단순한 필터입니다. 한 변이 홀수이면 끝줄은 버립니다.",
+            "unreal": "텍스처를 가져올 때 만드는 밉맵(Mip Gen Settings)입니다.",
+            "functions": [
+                { "name": "Build", "description": "0단계는 원본 그대로이고, 다음 단계마다 Downsample로 절반씩 줄입니다." },
+                { "name": "CountLevels", "description": "1x1까지 절반씩 줄이면 몇 단계가 되는지 셉니다." },
+                { "name": "Downsample", "description": "sRGB 색을 선형 색으로 바꿔 네 픽셀을 평균한 뒤 다시 sRGB로 저장합니다." }
+            ],
+            "links": ["texture", "texture-uploader", "image-loader", "gpu-texture", "mipmap-switch", "srgb-switch"],
+            "picture": [
+                { "shape": "text", "x": 64, "y": 16, "size": 12, "text": "원본" },
+                { "shape": "rect", "x": 16, "y": 28, "w": 96, "h": 96, "fill": "highlight" },
+                { "shape": "rect", "x": 128, "y": 52, "w": 48, "h": 48, "fill": "highlight" },
+                { "shape": "rect", "x": 192, "y": 64, "w": 24, "h": 24, "fill": "highlight" },
+                { "shape": "rect", "x": 232, "y": 70, "w": 12, "h": 12, "fill": "highlight" },
+                { "shape": "rect", "x": 260, "y": 73, "w": 6, "h": 6, "fill": "highlight" },
+                { "shape": "text", "x": 64, "y": 140, "size": 13, "text": "0" },
+                { "shape": "text", "x": 152, "y": 140, "size": 13, "text": "1" },
+                { "shape": "text", "x": 204, "y": 140, "size": 13, "text": "2" },
+                { "shape": "text", "x": 238, "y": 140, "size": 13, "text": "3" },
+                { "shape": "text", "x": 263, "y": 140, "size": 13, "text": "4" },
+                { "shape": "text", "x": 304, "y": 76, "size": 12, "text": "… 1x1" },
+                { "shape": "text", "x": 170, "y": 166, "size": 12, "text": "단계마다 절반 · 모두 합쳐 1/3 더" }
+            ]
+        },
+        {
+            "id": "lab-values",
+            "name": "LabValues",
+            "file": "LabValues.h",
+            "role": "실험실 스위치가 정한 값을 렌더러와 셰이더에 넘기고, 렌더러가 잰 값을 실험실 창에 돌려주는 구조체입니다.",
+            "without": "스위치마다 렌더러의 함수를 따로 불러야 해서 실험실과 렌더러가 서로를 알아야 합니다.",
+            "limit": "값을 담기만 합니다. 표본 수처럼 GPU가 지원하는지 따져야 하는 값은 스위치가 미리 걸러 냅니다.",
+            "unreal": "렌더러에 넘기는 뷰 설정 묶음(FSceneViewFamily의 EngineShowFlags)과 비슷합니다.",
+            "functions": [
+                { "name": "LabRenderState", "description": "PSO와 CPU가 쓰는 값입니다. 깊이, 컬링, 표본 수, 그림자 맵 크기, sRGB, 큐브 밭, 유리판이 있습니다." },
+                { "name": "LabShaderValues", "description": "셰이더가 b1에서 읽는 값입니다. 조명 모델, 디버그 보기, 필터, 밉맵, Pixel Cost가 있습니다." },
+                { "name": "LabRequests", "description": "PSO 비우기와 미리 만들기처럼 GPU가 쉴 때 한 번만 할 요청입니다." },
+                { "name": "LabReadings · GpuTimeSection", "description": "렌더러가 재어 창에 보여 줄 GPU 시간, PSO 수, 그리기 명령 수입니다." }
+            ],
+            "links": ["graphics-lab", "scene-renderer", "scene-constants", "d3d12-context", "pipeline-cache", "gpu-timer"],
+            "picture": [
+                { "shape": "rect", "x": 8, "y": 66, "w": 78, "h": 48, "fill": "box" },
+                { "shape": "text", "x": 47, "y": 90, "size": 14, "text": "실험실" },
+                { "shape": "rect", "x": 128, "y": 10, "w": 124, "h": 32, "fill": "highlight" },
+                { "shape": "text", "x": 190, "y": 26, "size": 13, "text": "RenderState" },
+                { "shape": "rect", "x": 128, "y": 52, "w": 124, "h": 32, "fill": "highlight" },
+                { "shape": "text", "x": 190, "y": 68, "size": 13, "text": "ShaderValues" },
+                { "shape": "rect", "x": 128, "y": 94, "w": 124, "h": 32, "fill": "highlight" },
+                { "shape": "text", "x": 190, "y": 110, "size": 13, "text": "Requests" },
+                { "shape": "rect", "x": 128, "y": 138, "w": 124, "h": 32, "fill": "box" },
+                { "shape": "text", "x": 190, "y": 154, "size": 13, "text": "Readings" },
+                { "shape": "line", "points": [[86,78],[126,28]], "arrow": "end" },
+                { "shape": "line", "points": [[86,86],[126,68]], "arrow": "end" },
+                { "shape": "line", "points": [[86,96],[126,108]], "arrow": "end" },
+                { "shape": "line", "points": [[126,152],[86,106]], "arrow": "end" },
+                { "shape": "rect", "x": 272, "y": 40, "w": 60, "h": 100, "fill": "box" },
+                { "shape": "text", "x": 302, "y": 90, "size": 13, "text": "렌더러" },
+                { "shape": "line", "points": [[252,26],[270,48]], "arrow": "end" },
+                { "shape": "line", "points": [[252,68],[270,76]], "arrow": "end" },
+                { "shape": "line", "points": [[252,110],[270,104]], "arrow": "end" },
+                { "shape": "line", "points": [[270,132],[254,150]], "arrow": "end" }
             ]
         }
     ],
@@ -3335,14 +4254,361 @@
         {
             "id": "feature-msaa",
             "name": "안티앨리어싱",
-            "howTo": "D3D12Config.h의 SceneSampleCount가 한 픽셀에 둘 표본의 수입니다.",
+            "howTo": "D3D12Config.h의 SceneSampleCount가 처음 표본 수이고, 실험실의 MSAA 단추로 바꿀 수 있습니다.",
             "steps": [
-                { "card": "scene-target", "function": "Initialize", "description": "표본이 네 개인 색과 깊이를 한 번 만듭니다." },
+                { "card": "scene-target", "function": "Initialize", "description": "정한 표본 수(기본 4개)로 색과 깊이를 만듭니다." },
                 { "card": "pipeline", "function": "PipelineSettings", "description": "명암과 외곽선 PSO도 같은 표본 수로 만듭니다." },
                 { "card": "scene-target", "function": "Begin", "description": "백버퍼 대신 이 화면에 장면을 그립니다." },
                 { "card": "gpu-barrier", "function": "Transition", "description": "다 그린 뒤 평균을 낼 수 있는 상태로 바꿉니다." },
-                { "card": "scene-target", "function": "ResolveTo", "description": "표본 네 개의 평균을 백버퍼에 씁니다." },
+                { "card": "scene-target", "function": "ResolveTo", "description": "표본의 평균을 백버퍼에 씁니다." },
                 { "card": "d3d12-context", "function": "RenderEditor", "description": "그 위에 편집 화면을 덧그립니다." }
+            ]
+        },
+        {
+            "id": "feature-lab",
+            "name": "그래픽스 실험실",
+            "howTo": "아래 막대의 Lab 버튼을 누르면 오른쪽에 실험실 창이 열립니다. 스위치 옆의 물음표가 그 개념의 설명과 면접 질문을 엽니다.",
+            "steps": [
+                { "card": "viewport-help-bar", "function": "Draw", "description": "Lab 버튼이 실험실 창을 열고 닫습니다." },
+                { "card": "graphics-lab", "function": "Toggle", "description": "창이 열렸는지를 뒤집습니다." },
+                { "card": "scene-editor", "function": "DrawPanels", "description": "다른 패널을 그린 뒤 실험실 창을 그립니다." },
+                { "card": "graphics-lab", "function": "DrawSwitches", "description": "일곱 묶음 아래에서 스위치 클래스의 Draw를 차례로 부릅니다." },
+                { "card": "guide-help-button", "function": "DrawAtRight", "description": "스위치 줄의 오른쪽 끝에 물음표를 붙입니다." },
+                { "card": "d3d12-context", "function": "ApplyLabChanges", "description": "표본 수나 그림자 맵 크기가 바뀌었으면 GPU를 기다린 뒤 다시 만듭니다." },
+                { "card": "scene-renderer", "function": "BeginFrame", "description": "실험실 값으로 물체를 고르고 상수 버퍼에 씁니다." },
+                { "card": "render-pass-context", "function": "lab", "description": "패스는 이 값으로 PSO 설정을 정해 캐시에서 꺼냅니다." }
+            ]
+        },
+        {
+            "id": "feature-lab-depth-test",
+            "name": "깊이 테스트",
+            "howTo": "실험실의 Depth & Culling에서 Depth Test를 끕니다.",
+            "interview": {
+                "question": "깊이 버퍼는 무엇을 해결하나요? 그리는 순서와 상관없이 앞뒤가 맞는 이유는 무엇인가요?",
+                "answer": "픽셀마다 지금까지 칠한 것 중 가장 가까운 깊이를 남겨 두고, 새 픽셀이 그보다 가까울 때만 칠합니다. 그래서 물체를 어떤 순서로 그려도 가장 가까운 면이 남습니다. 끄면 이 엔진은 물체 다음에 그리는 외곽선 껍질이 물체를 덮어 버립니다."
+            },
+            "steps": [
+                { "card": "depth-test-switch", "function": "Draw", "description": "체크 상자로 LabRenderState의 depthTest를 바꿉니다." },
+                { "card": "toon-pass", "function": "CreatePipelineSettings", "description": "PSO 설정에 깊이를 견줄지 적습니다." },
+                { "card": "pipeline-cache", "function": "Get", "description": "처음 보는 설정이면 그 자리에서 PSO를 만듭니다." },
+                { "card": "pipeline", "function": "CreatePipelineState", "description": "DepthEnable을 끄면 깊이를 견주지도, 남기지도 않습니다." },
+                { "card": "outline-pass", "function": "Draw", "description": "물체 다음에 그리는 외곽선 껍질이 물체를 덮습니다." }
+            ]
+        },
+        {
+            "id": "feature-lab-face-cull",
+            "name": "면 컬링",
+            "howTo": "Depth & Culling의 Object Cull에서 None, Front, Back을 고르고, Outline culls front faces를 끕니다.",
+            "interview": {
+                "question": "백페이스 컬링은 앞뒤를 어떻게 판단하나요? 뒤집은 껍질 외곽선은 왜 앞면을 지우나요?",
+                "answer": "래스터라이저가 삼각형의 세 정점이 화면에서 도는 방향을 봅니다. 이 엔진은 시계 방향을 앞면으로 정해, 카메라를 등진 면을 픽셀 셰이더를 돌리기 전에 버립니다. 외곽선은 부풀린 껍질의 뒷면만 남겨 물체 바깥으로 삐져나온 테두리로 쓰므로 앞면을 지워야 합니다. 지우지 않으면 껍질의 앞면이 물체를 덮습니다."
+            },
+            "steps": [
+                { "card": "face-cull-switch", "function": "Draw", "description": "Object Cull 목록과 외곽선 체크 상자로 두 값을 바꿉니다." },
+                { "card": "toon-pass", "function": "CreatePipelineSettings", "description": "물체를 그릴 PSO의 CullMode를 정합니다." },
+                { "card": "outline-pass", "function": "CreatePipelineSettings", "description": "외곽선 PSO가 앞면을 지울지, 아무 면도 지우지 않을지 정합니다." },
+                { "card": "pipeline", "function": "CreatePipelineState", "description": "FrontCounterClockwise가 FALSE라 시계 방향으로 도는 면이 앞면입니다." },
+                { "card": "shader", "function": "VSOutline", "description": "정점을 바깥으로 밀어 껍질을 만듭니다." }
+            ]
+        },
+        {
+            "id": "feature-lab-frustum-cull",
+            "name": "절두체 컬링",
+            "howTo": "Depth & Culling에서 Freeze culling view를 켜고 FOV를 넓히거나 카메라를 뒤로 뺍니다. Frustum Culling을 끄면 모두 그립니다.",
+            "interview": {
+                "question": "절두체(프러스텀) 컬링은 어떻게 하나요? 물체를 감싼 상자와 시야의 여섯 평면을 어떻게 견주나요?",
+                "answer": "View와 Projection을 곱한 행렬에서 여섯 평면을 뽑고, 물체를 감싼 상자의 모서리 여덟 개가 어느 한 평면의 바깥에 모두 있으면 보이지 않는다고 봅니다. GPU에 보내기 전에 CPU에서 빼므로 그리기 명령도 줄어듭니다. 물체 8개를 넓게 놓은 장면에서 FOV 45도일 때 4개가 빠졌고, 시야를 고정한 채 FOV를 100도로 넓히면 화면에 들어와야 할 그 4개가 그려지지 않습니다."
+            },
+            "steps": [
+                { "card": "frustum-cull-switch", "function": "Draw", "description": "고정한 순간의 View × Projection 행렬을 저장합니다." },
+                { "card": "scene-renderer", "function": "BeginFrame", "description": "고정했으면 저장한 행렬로, 아니면 지금 카메라로 고릅니다." },
+                { "card": "scene-visibility", "function": "Collect", "description": "끄면 카메라와 빛의 목록에 모든 물체를 담습니다." },
+                { "card": "scene-culler", "function": "Collect", "description": "물체마다 월드에서의 상자를 구해 시야와 견줍니다." },
+                { "card": "frustum", "function": "Update", "description": "행렬에서 여섯 평면을 뽑습니다." },
+                { "card": "frustum", "function": "Intersects", "description": "상자의 모서리가 한 평면 바깥에 모두 있으면 뺍니다." },
+                { "card": "render-statistics", "function": "SetVisibility", "description": "빠진 물체의 수를 창 제목에 적습니다." },
+                { "card": "frustum-cull-switch", "function": "DrawFrozenView", "description": "고정한 시야의 모서리를 노란 선으로 그립니다." }
+            ]
+        },
+        {
+            "id": "feature-lab-projection",
+            "name": "원근과 직교 투영",
+            "howTo": "Camera & Matrices에서 Perspective와 Orthographic을 고르고 FOV나 View Height 끌개를 움직입니다.",
+            "interview": {
+                "question": "원근 투영 행렬은 무엇을 하나요? w로 나누는 이유는? 직교 투영은 언제 쓰나요?",
+                "answer": "원근 투영 행렬은 시야각과 화면 비율로 x, y를 늘이고, 카메라 앞쪽으로 떨어진 거리를 w에 넣습니다. GPU가 x와 y를 w로 나누므로 먼 것일수록 작게 그려집니다. 직교 투영은 w가 늘 1이라 거리와 상관없이 크기가 같아, 방향광의 그림자 시점, 2D UI, 설계도처럼 크기를 그대로 봐야 하는 화면에 씁니다."
+            },
+            "steps": [
+                { "card": "projection-switch", "function": "Draw", "description": "단추와 끌개로 투영 방법과 값을 고릅니다." },
+                { "card": "graphics-lab", "function": "ApplyToCamera", "description": "그리기 전에 스위치 값을 카메라에 넣습니다." },
+                { "card": "projection-switch", "function": "Apply", "description": "SetPerspective나 SetOrthographic을 부릅니다." },
+                { "card": "camera", "function": "GetProjectionMatrix", "description": "XMMatrixPerspectiveFovLH나 XMMatrixOrthographicLH로 행렬을 만듭니다." },
+                { "card": "scene-constants", "function": "WriteFrame", "description": "View × Projection 행렬과 투영 방법을 셰이더에 넘깁니다." },
+                { "card": "viewport-picker", "function": "CreateRay", "description": "직교 투영에서는 클릭 광선이 가까운 면의 그 점에서 나란히 출발합니다." }
+            ]
+        },
+        {
+            "id": "feature-lab-clip-plane",
+            "name": "가까운 면과 먼 면",
+            "howTo": "Camera & Matrices에서 Near를 0.0001까지 내리거나 Far를 줄입니다.",
+            "interview": {
+                "question": "Z-fighting은 왜 생기나요? near 값을 줄이면 왜 더 심해지나요?",
+                "answer": "원근 투영의 깊이 값은 거리의 역수에 비례해, 값의 대부분을 near 근처에 씁니다. near를 줄이면 조금만 멀어져도 깊이 값이 1에 바짝 붙어, 가까이 겹친 두 면이 같은 값으로 반올림되고 픽셀마다 앞뒤가 바뀝니다. 이 엔진에서 near를 0.0001로 내리면 Luna의 바지 사이로 살이 비칩니다. near를 늘리거나 Reversed-Z를 써서 고칩니다."
+            },
+            "steps": [
+                { "card": "clip-plane-switch", "function": "Draw", "description": "로그 끌개로 near와 far를 고릅니다." },
+                { "card": "clip-plane-switch", "function": "Apply", "description": "카메라의 SetClipPlanes를 부릅니다." },
+                { "card": "camera", "function": "GetProjectionMatrix", "description": "near와 far 사이를 깊이 0~1로 바꾸는 행렬을 만듭니다." },
+                { "card": "depth-buffer", "function": "Clear", "description": "프레임마다 깊이를 가장 먼 값 1.0으로 지웁니다." },
+                { "card": "shader", "function": "GetViewDepth", "description": "Debug View의 선형 깊이는 깊이 값을 다시 거리로 되돌립니다." }
+            ]
+        },
+        {
+            "id": "feature-lab-transform-order",
+            "name": "행렬 곱의 순서",
+            "howTo": "Camera & Matrices의 Order에서 T * R * S나 R * T * S를 고릅니다.",
+            "interview": {
+                "question": "월드 행렬은 왜 S, R, T 순서로 곱하나요? 순서를 바꾸면 어떻게 되나요?",
+                "answer": "정점에 크기를 먼저 곱해야 물체의 축을 따라 커지고, 그다음 회전해야 원점인 자기 중심에서 돌며, 마지막에 옮겨야 돌린 모양 그대로 제자리에 갑니다. 옮긴 뒤에 돌리면 월드 원점을 중심으로 공전하고, 옮긴 뒤에 키우면 원점에서 떨어진 거리까지 커집니다. DirectXMath는 행 벡터를 쓰므로 S × R × T 순서로 곱합니다."
+            },
+            "steps": [
+                { "card": "transform-order-switch", "function": "Draw", "description": "곱하는 순서를 LabRenderState에 적습니다." },
+                { "card": "scene-renderer", "function": "BeginFrame", "description": "SRT가 아니면 상자와 실제 자리가 달라 절두체 컬링을 끕니다." },
+                { "card": "scene-renderer", "function": "WriteConstants", "description": "물체마다 고른 순서의 월드 행렬을 씁니다." },
+                { "card": "transform", "function": "GetWorldMatrix", "description": "크기, 회전, 위치 행렬을 고른 순서로 곱합니다." },
+                { "card": "shader", "function": "VSMain", "description": "정점에 월드 행렬과 View × Projection을 곱합니다." }
+            ]
+        },
+        {
+            "id": "feature-lab-msaa",
+            "name": "MSAA 표본 수",
+            "howTo": "Anti-aliasing & Shadows에서 MSAA 1x, 2x, 4x, 8x를 고릅니다.",
+            "interview": {
+                "question": "MSAA와 SSAA는 무엇이 다른가요? MSAA는 왜 디퍼드 렌더링과 잘 맞지 않나요?",
+                "answer": "SSAA는 픽셀 셰이더를 표본 수만큼 돌려 모든 것을 부드럽게 하지만 그만큼 비쌉니다. MSAA는 깊이와 덮임만 표본마다 따지고 픽셀 셰이더는 픽셀에 한 번만 돌려, 삼각형 가장자리만 싸게 부드럽게 합니다. 디퍼드 렌더링은 G-Buffer 전체를 표본 수만큼 저장하고 조명도 표본마다 해야 해서 메모리와 대역폭이 커지므로, TAA 같은 방법을 주로 씁니다."
+            },
+            "steps": [
+                { "card": "msaa-switch", "function": "Initialize", "description": "시작할 때 CheckFeatureSupport로 되는 표본 수를 찾습니다." },
+                { "card": "msaa-switch", "function": "Draw", "description": "고른 표본 수를 LabRenderState에 적습니다." },
+                { "card": "d3d12-context", "function": "ApplyLabChanges", "description": "표본 수가 바뀌었으면 GPU가 끝나기를 기다립니다." },
+                { "card": "scene-target", "function": "Initialize", "description": "새 표본 수로 색과 깊이를 다시 만듭니다." },
+                { "card": "toon-pass", "function": "CreatePipelineSettings", "description": "PSO도 같은 표본 수로 꺼냅니다." },
+                { "card": "scene-target", "function": "ResolveTo", "description": "표본의 평균을 백버퍼에 씁니다. 1x이면 그대로 복사합니다." }
+            ]
+        },
+        {
+            "id": "feature-lab-shadow-map",
+            "name": "그림자 맵 해상도와 PCF",
+            "howTo": "Anti-aliasing & Shadows의 Shadow Map에서 256~4096을 고르고 PCF (16 taps)를 끕니다.",
+            "interview": {
+                "question": "섀도 매핑은 어떻게 동작하나요? 해상도와 PCF는 무엇을 바꾸나요?",
+                "answer": "먼저 빛의 시점에서 깊이만 그림자 맵에 그리고, 화면을 그릴 때 픽셀을 빛의 시점으로 옮겨 그 깊이와 견줍니다. 더 멀면 가려진 것입니다. 해상도는 한 칸이 덮는 넓이를 정해, 낮을수록 그림자 가장자리가 계단이 되고 가는 물체의 그림자가 사라집니다. PCF는 이웃한 자리에서 견준 결과를 평균해 그 계단을 부드럽게 합니다."
+            },
+            "steps": [
+                { "card": "shadow-map-switch", "function": "Draw", "description": "칸 수와 PCF를 고르고 그림자 맵을 그림으로 보여 줍니다." },
+                { "card": "d3d12-context", "function": "ApplyLabChanges", "description": "칸 수가 바뀌면 GPU를 기다린 뒤 그림자 맵을 다시 만듭니다." },
+                { "card": "shadow-map", "function": "Initialize", "description": "새 크기의 깊이 텍스처를 만들고 쓰던 칸의 SRV를 고칩니다." },
+                { "card": "d3d12-context", "function": "ShowShadowMapInLab", "description": "실험실 창에 보여 줄 SRV를 다시 만듭니다." },
+                { "card": "shadow-camera", "function": "Update", "description": "한 칸이 장면에서 차지하는 길이를 새 크기로 구합니다." },
+                { "card": "shader", "function": "SampleShadow", "description": "PCF를 끄면 한 칸과만, 켜면 열여섯 자리와 견주어 평균합니다." }
+            ]
+        },
+        {
+            "id": "feature-lab-shadow-bias",
+            "name": "그림자 바이어스",
+            "howTo": "Anti-aliasing & Shadows에서 Depth Bias x와 Normal Bias x를 0으로 내리고 Slope-scaled bias를 끕니다.",
+            "interview": {
+                "question": "섀도 아크네는 왜 생기고 어떻게 고치나요? 바이어스가 크면 어떤 문제가 생기나요?",
+                "answer": "그림자 맵의 한 칸은 넓이가 있어서, 기울어진 표면은 칸 안에서 자기 깊이보다 앞이나 뒤로 저장되고 반쯤은 자기 자신에게 가려 줄무늬가 생깁니다. 깊이를 빛의 반대쪽으로, 표면을 법선 쪽으로 조금 밀어 고칩니다. 너무 밀면 그림자가 물체에서 떨어져 뜨는 피터 패닝이 생기고, 이 엔진처럼 칸 크기에 비례해 밀면 해상도가 낮을 때 가는 다리의 그림자가 사라집니다."
+            },
+            "steps": [
+                { "card": "shadow-bias-switch", "function": "Draw", "description": "두 배수와 기울기 비례 바이어스를 고릅니다." },
+                { "card": "scene-constants", "function": "WriteFrame", "description": "배수에 기본 바이어스와 그림자 맵 한 칸의 길이를 곱해 씁니다." },
+                { "card": "shadow-pass", "function": "CreatePipelineSettings", "description": "기울기 비례 바이어스를 PSO에 넣을지 정합니다." },
+                { "card": "shader", "function": "VSShadow", "description": "정점을 법선 쪽과 빛의 반대쪽으로 밉니다." },
+                { "card": "shader", "function": "SampleShadow", "description": "밀어 둔 깊이와 견주어 빛이 닿는지 봅니다." }
+            ]
+        },
+        {
+            "id": "feature-lab-lighting-model",
+            "name": "조명 모델",
+            "howTo": "Shading의 Lighting에서 Toon, Lambert, Half Lambert, Blinn-Phong을 고릅니다.",
+            "interview": {
+                "question": "Lambert와 Blinn-Phong은 무엇이 다른가요? Half Lambert는 왜 쓰나요? 툰 셰이딩은 어떻게 만드나요?",
+                "answer": "Lambert는 빛과 법선이 이루는 각의 cos만큼 밝은 난반사만 계산합니다. Blinn-Phong은 여기에 빛과 시선의 가운데 방향(하프 벡터)이 법선과 가까울수록 밝은 반사광을 더합니다. Half Lambert는 -1~1을 0~1로 옮겨 제곱해, 빛을 등진 쪽도 완전히 검어지지 않게 합니다. 툰 셰이딩은 같은 값을 문턱에서 두 단으로 끊고, 그늘을 어둡게 누르는 대신 재질마다 정한 그늘색을 곱합니다."
+            },
+            "steps": [
+                { "card": "lighting-model-switch", "function": "Draw", "description": "조명 모델을 LabShaderValues에 적습니다." },
+                { "card": "scene-constants", "function": "WriteFrame", "description": "고른 모델을 b1에 씁니다." },
+                { "card": "shader", "function": "PSMain", "description": "텍스처 색과 그림자를 구한 뒤 ShadeSurface를 부릅니다." },
+                { "card": "shader", "function": "ShadeSurface", "description": "고른 식으로 빛을 받는 정도를 색으로 바꿉니다." }
+            ]
+        },
+        {
+            "id": "feature-lab-outline-normal",
+            "name": "외곽선 방향",
+            "howTo": "Shading에서 Baked normal과 Vertex normal을 바꿔 가며 큐브의 모서리를 봅니다.",
+            "interview": {
+                "question": "뒤집은 껍질 외곽선이 모서리에서 끊기는 이유는 무엇이고 어떻게 고치나요?",
+                "answer": "각진 모서리는 면마다 법선이 달라서 같은 자리의 정점이 면마다 따로 있습니다. 정점의 법선으로 밀면 그 정점들이 서로 다른 쪽으로 밀려 껍질에 틈이 생깁니다. 같은 자리 정점들의 법선을 평균한 방향을 미리 베이크해 두고 그 방향으로 밀면 틈이 닫힙니다."
+            },
+            "steps": [
+                { "card": "outline-normal-switch", "function": "Draw", "description": "밀어낼 방향을 LabShaderValues에 적습니다." },
+                { "card": "outline-normal-baker", "function": "Bake", "description": "모델을 등록할 때 같은 자리의 법선을 평균해 둡니다." },
+                { "card": "scene-constants", "function": "WriteFrame", "description": "고른 방향을 b1에 씁니다." },
+                { "card": "outline-pass", "function": "Draw", "description": "앞면을 지우는 PSO로 껍질을 그립니다." },
+                { "card": "shader", "function": "VSOutline", "description": "베이크한 방향이나 정점의 법선으로 정점을 밀어냅니다." }
+            ]
+        },
+        {
+            "id": "feature-lab-debug-view",
+            "name": "디버그 보기",
+            "howTo": "Shading의 Debug View에서 Normal, UV, Depth buffer, Linear depth, Shadow를 고릅니다.",
+            "interview": {
+                "question": "렌더링 버그는 어떻게 찾나요? 깊이 버퍼 값이 선형이 아닌 이유는 무엇인가요?",
+                "answer": "최종 색 대신 법선, UV, 깊이, 그림자처럼 중간 값을 하나씩 화면에 칠해, 어느 단계의 값이 틀렸는지 좁혀 갑니다. RenderDoc이나 PIX로 한 프레임을 붙잡아 보는 것도 같은 생각입니다. 원근 투영의 깊이 값은 거리의 역수에 비례하게 만들어 near 근처에 정밀도를 몰아 주므로, 그대로 칠하면 조금만 멀어져도 거의 흰색입니다."
+            },
+            "steps": [
+                { "card": "debug-view-switch", "function": "Draw", "description": "보여 줄 값을 LabShaderValues에 적습니다." },
+                { "card": "scene-constants", "function": "WriteFrame", "description": "고른 값과 카메라의 near, far를 b1에 씁니다." },
+                { "card": "shader", "function": "PSMain", "description": "Debug View를 켜면 빛 계산 대신 GetDebugColor의 색을 칠합니다." },
+                { "card": "shader", "function": "GetDebugColor", "description": "법선, UV, 깊이 값, 선형 깊이, 그림자 중 하나를 색으로 바꿉니다." },
+                { "card": "shader", "function": "GetViewDepth", "description": "선형 깊이는 깊이 값을 거리로 되돌립니다." },
+                { "card": "shader", "function": "ToScreen", "description": "sRGB로 저장해도 값의 밝기 그대로 보이게 미리 되돌립니다." }
+            ]
+        },
+        {
+            "id": "feature-lab-mipmap",
+            "name": "밉맵",
+            "howTo": "Textures에서 Add Checker Floor를 누르고 Off, On, Show levels를 바꿔 가며 먼 바닥을 봅니다.",
+            "interview": {
+                "question": "밉맵은 무엇을 해결하나요? 메모리는 얼마나 더 쓰나요? GPU는 단계를 어떻게 고르나요?",
+                "answer": "멀리 있는 면은 한 픽셀이 텍스처의 여러 칸을 덮어서, 큰 그림을 그대로 읽으면 칸을 건너뛰며 무늬가 자글거립니다. 미리 절반씩 줄인 그림을 두고 작게 보이는 곳은 작은 그림을 읽게 합니다. 단계를 모두 더해도 원본의 1/3만큼 더 씁니다. GPU는 이웃 픽셀 사이에서 UV가 얼마나 바뀌는지(미분)로 단계를 고르므로 픽셀을 2x2씩 묶어 칠합니다."
+            },
+            "steps": [
+                { "card": "mipmap-switch", "function": "AddCheckerFloor", "description": "체크무늬 바닥을 장면에 더합니다." },
+                { "card": "mip-chain-builder", "function": "Build", "description": "불러올 때 1x1까지 절반씩 줄인 그림을 만듭니다." },
+                { "card": "texture-uploader", "function": "Upload", "description": "모든 단계의 픽셀을 GPU 텍스처로 옮깁니다." },
+                { "card": "mipmap-switch", "function": "Draw", "description": "Off, On, Show levels를 LabShaderValues에 적습니다." },
+                { "card": "shader", "function": "SampleTexture", "description": "UV의 미분으로 단계를 고르고, 끄면 미분을 0으로 줘 가장 큰 그림만 읽습니다." },
+                { "card": "shader", "function": "GetMipLevelColor", "description": "GPU가 고른 단계를 빨강부터 파랑까지의 색으로 바꿉니다." }
+            ]
+        },
+        {
+            "id": "feature-lab-texture-filter",
+            "name": "텍스처 필터",
+            "howTo": "Textures의 Filter에서 Point, Bilinear, Trilinear, Anisotropic 16x를 고르고 먼 바닥을 낮은 각도로 봅니다.",
+            "interview": {
+                "question": "Bilinear, Trilinear, Anisotropic 필터링은 무엇이 다른가요?",
+                "answer": "Point는 가장 가까운 한 칸만 읽어 가까이서 칸이 보입니다. Bilinear는 이웃한 네 칸을 거리에 따라 섞고, Trilinear는 이웃한 두 밉맵 단계에서 Bilinear한 결과를 다시 섞어 단계가 바뀌는 경계를 없앱니다. Anisotropic은 비스듬히 본 면에서 한 픽셀이 덮는 길쭉한 자리를 따라 여러 번 읽어, 바닥이 멀리까지 흐려지지 않습니다."
+            },
+            "steps": [
+                { "card": "texture-filter-switch", "function": "Draw", "description": "필터를 LabShaderValues에 적습니다." },
+                { "card": "root-signature", "function": "Initialize", "description": "Point, Bilinear, Trilinear, Anisotropic 16x 샘플러를 미리 만들어 둡니다." },
+                { "card": "scene-constants", "function": "WriteFrame", "description": "고른 필터를 b1에 씁니다." },
+                { "card": "shader", "function": "SampleTexture", "description": "고른 필터의 샘플러로 SampleGrad를 부릅니다." }
+            ]
+        },
+        {
+            "id": "feature-lab-srgb",
+            "name": "sRGB와 선형 색",
+            "howTo": "Textures에서 sRGB texture read와 sRGB target write를 하나씩 끕니다.",
+            "interview": {
+                "question": "감마 보정과 선형 공간 조명은 왜 필요한가요? sRGB 형식은 무엇을 대신해 주나요?",
+                "answer": "이미지 파일과 모니터는 어두운 쪽에 값을 더 주는 sRGB 곡선으로 색을 담습니다. 빛은 선형 공간에서 더하고 곱해야 맞으므로, 읽을 때 선형으로 펴고 저장할 때 다시 sRGB로 접습니다. sRGB 형식은 이 두 변환을 GPU가 읽고 쓰는 순간 대신해 줍니다. 읽을 때 끄면 텍스처가 바래 보이고, 저장할 때 끄면 화면이 어두워집니다."
+            },
+            "steps": [
+                { "card": "srgb-switch", "function": "Draw", "description": "두 체크 상자의 값을 LabRenderState에 적습니다." },
+                { "card": "resource-manager", "function": "AddTextureViews", "description": "같은 텍스처를 sRGB로 읽는 칸과 그대로 읽는 칸을 나란히 만듭니다." },
+                { "card": "toon-pass", "function": "Draw", "description": "srgbTexture에 따라 둘 중 한 칸을 연결합니다." },
+                { "card": "scene-target", "function": "Begin", "description": "srgbTarget에 따라 sRGB RTV나 선형 RTV에 그립니다." },
+                { "card": "toon-pass", "function": "CreatePipelineSettings", "description": "PSO의 렌더 타깃 형식도 같이 바꿉니다." },
+                { "card": "scene-target", "function": "ResolveTo", "description": "백버퍼로 옮길 때도 같은 형식으로 평균을 냅니다." }
+            ]
+        },
+        {
+            "id": "feature-lab-instancing",
+            "name": "인스턴싱과 그리기 명령",
+            "howTo": "Performance에서 Cube field를 켜고 Side를 128로 올린 뒤 Instancing (one draw)을 끄고 켭니다.",
+            "interview": {
+                "question": "드로우 콜은 왜 비싼가요? 인스턴싱은 무엇을 줄이나요?",
+                "answer": "그리기 명령마다 CPU가 상태와 값을 명령 목록에 기록하고, 드라이버와 GPU가 그 상태를 확인하고 준비합니다. 그래서 그리는 삼각형이 같아도 명령이 많으면 CPU가 먼저 느려집니다. 인스턴싱은 같은 메시를 명령 하나로 여러 번 그리고 SV_InstanceID로 자리를 나눕니다. 큐브 16,384개를 따로 그리면 한 프레임의 명령이 16,419개이고, 큐브 밭을 기록하는 데 CPU 0.62 ms, 그리는 데 GPU 0.61 ms가 들었습니다. 인스턴싱하면 명령이 36개로 줄고 GPU 시간도 0.11 ms였습니다."
+            },
+            "steps": [
+                { "card": "instancing-switch", "function": "Draw", "description": "큐브 밭, 한 변의 개수, 인스턴싱을 LabRenderState에 적습니다." },
+                { "card": "scene-renderer", "function": "RenderLabObjects", "description": "장면을 그린 뒤 큐브 밭을 그립니다." },
+                { "card": "cube-field-pass", "function": "Draw", "description": "인스턴싱이면 명령 하나, 아니면 큐브마다 명령 하나를 기록합니다." },
+                { "card": "mesh", "function": "DrawInstances", "description": "같은 조각을 여러 번 그리는 DrawIndexedInstanced를 기록합니다." },
+                { "card": "shader", "function": "VSField", "description": "SV_InstanceID로 격자의 자리를 정합니다." },
+                { "card": "scene-renderer", "function": "ReadLabValues", "description": "큐브 밭의 명령 수와 기록 시간을 실험실에 넘깁니다." }
+            ]
+        },
+        {
+            "id": "feature-lab-overdraw",
+            "name": "오버드로우",
+            "howTo": "Performance에서 Overdraw view를 켜고, 큐브 밭을 켠 채 Cube field back to front를 끄고 켭니다.",
+            "interview": {
+                "question": "오버드로우란 무엇인가요? 불투명한 물체를 앞에서부터 정렬해 그리는 이유와 Early-Z는?",
+                "answer": "한 픽셀을 여러 번 칠하는 것을 오버드로우라고 하고, 그만큼 픽셀 셰이더와 메모리 쓰기가 낭비됩니다. GPU는 픽셀 셰이더를 돌리기 전에 깊이를 먼저 견주는 Early-Z로 가려질 픽셀을 버릴 수 있어서, 불투명한 것을 앞에서부터 그리면 뒤의 것이 일찍 버려집니다. 이 엔진의 큐브 밭도 뒤에서부터 그리면 더 밝게, 곧 더 여러 번 칠해집니다."
+            },
+            "steps": [
+                { "card": "overdraw-switch", "function": "Draw", "description": "오버드로우 보기와 큐브 밭의 순서를 LabRenderState에 적습니다." },
+                { "card": "scene-target", "function": "Begin", "description": "오버드로우 보기는 검은색에서 시작합니다." },
+                { "card": "toon-pass", "function": "CreatePipelineSettings", "description": "PSOverdraw와 더하는 섞기로 바꿉니다." },
+                { "card": "shader", "function": "PSOverdraw", "description": "칠할 때마다 같은 주황빛을 더합니다." },
+                { "card": "cube-field-pass", "function": "Draw", "description": "거꾸로 그릴지를 b3에 넣습니다." },
+                { "card": "shader", "function": "VSField", "description": "거꾸로 그리면 카메라에서 먼 줄부터 번호를 매깁니다." }
+            ]
+        },
+        {
+            "id": "feature-lab-gpu-timing",
+            "name": "GPU 시간",
+            "howTo": "Performance에서 GPU frame과 구간마다의 시간을 보고 Pixel Cost를 올립니다.",
+            "interview": {
+                "question": "CPU 병목과 GPU 병목은 어떻게 구분하나요? GPU 시간은 어떻게 재나요?",
+                "answer": "CPU가 명령을 만드는 시간과 GPU가 실행하는 시간을 따로 재어, 긴 쪽이 프레임을 붙잡고 있는 병목입니다. GPU 시간은 Timestamp Query로 명령 사이에 시각을 찍고, 결과를 Readback 버퍼로 옮겨 몇 프레임 뒤에 읽습니다. 큐브 밭을 켠 장면에서 Pixel Cost를 64로 올리자 GPU frame이 0.3 ms 안팎에서 4.43 ms로 늘었고, 인스턴싱을 끈 큐브 밭은 CPU 기록 시간이 0.00 ms에서 0.62 ms로 늘었습니다."
+            },
+            "steps": [
+                { "card": "gpu-timer", "function": "BeginFrame", "description": "이 프레임 칸이 지난번에 찍은 시각을 읽어 구간 시간으로 바꿉니다." },
+                { "card": "gpu-timer", "function": "Mark", "description": "그림자, 장면, 실험실 물체, 합치기, UI 사이마다 시각을 찍습니다." },
+                { "card": "gpu-timer", "function": "EndFrame", "description": "찍은 시각을 Readback 버퍼로 옮기는 명령을 기록합니다." },
+                { "card": "gpu-timing-switch", "function": "Draw", "description": "구간마다의 시간과 Pixel Cost 끌개를 그립니다." },
+                { "card": "scene-constants", "function": "WriteFrame", "description": "Pixel Cost를 b1에 씁니다." },
+                { "card": "shader", "function": "AddPixelCost", "description": "Pixel Cost × 32번만큼 쓸모없는 계산을 되풀이합니다." }
+            ]
+        },
+        {
+            "id": "feature-lab-pso-warmup",
+            "name": "PSO 미리 만들기",
+            "howTo": "Performance에서 Clear Cache를 누르고 처음 그릴 때의 시간을 본 뒤, Prebuild All을 누릅니다.",
+            "interview": {
+                "question": "PSO란 무엇인가요? 셰이더 컴파일 끊김은 왜 생기고 어떻게 줄이나요?",
+                "answer": "PSO는 셰이더와 래스터라이저, 깊이, 섞기, 형식 같은 그리기 설정을 한데 묶어 드라이버가 GPU 명령으로 미리 바꿔 둔 것입니다. 처음 쓰는 조합을 그 자리에서 만들면 컴파일하는 동안 프레임이 멈칫합니다. 이 엔진에서 큐브 밭의 첫 PSO는 셰이더 컴파일을 합쳐 40 ms, 캐시를 비운 뒤 다시 만든 PSO는 12 ms가 걸렸습니다. 쓸 조합을 미리 모아 로딩 때 만들면 되고, 여기서는 322개를 68 ms에 만들었습니다."
+            },
+            "steps": [
+                { "card": "pso-warmup-switch", "function": "Draw", "description": "Clear Cache와 Prebuild All을 LabRequests에 남깁니다." },
+                { "card": "graphics-lab", "function": "TakeRequests", "description": "요청을 꺼내고 비웁니다." },
+                { "card": "d3d12-context", "function": "ApplyLabChanges", "description": "GPU가 쉬기를 기다린 뒤 요청을 처리합니다." },
+                { "card": "pipeline-cache", "function": "Clear", "description": "만든 PSO와 컴파일한 셰이더를 모두 버립니다." },
+                { "card": "scene-renderer", "function": "PrebuildPipelines", "description": "표본 수, 컬링, 켜고 끄는 값 여섯 개의 조합으로 PSO를 모두 만듭니다." },
+                { "card": "pipeline-cache", "function": "Get", "description": "열쇠가 없으면 그 자리에서 PSO를 만듭니다." },
+                { "card": "shader-library", "function": "Get", "description": "처음 찾는 함수만 컴파일합니다." }
+            ]
+        },
+        {
+            "id": "feature-lab-transparency",
+            "name": "반투명과 정렬",
+            "howTo": "Blending에서 Glass panes를 켜고 Sort back to front와 Write depth를 바꿉니다.",
+            "interview": {
+                "question": "반투명 물체는 왜 정렬해서 그리나요? 순서와 상관없는 투명(OIT)이란 무엇인가요?",
+                "answer": "알파 섞기는 이미 칠한 뒤의 색 위에 앞의 색을 알파만큼 덮는 계산이라, 먼 것부터 그려야 뒤의 색이 맞게 비칩니다. 그래서 불투명한 것을 모두 그린 뒤 반투명한 것을 카메라에서 먼 순서로 그리고, 깊이는 남기지 않습니다. 깊이를 남기면 나중에 그리는 뒤의 판이 깊이 비교에서 지워집니다. OIT는 픽셀마다 여러 겹의 색을 모으거나 가중 평균해, 그리는 순서와 상관없이 섞는 방법입니다."
+            },
+            "steps": [
+                { "card": "transparency-switch", "function": "Draw", "description": "유리판, 정렬, 깊이 기록을 LabRenderState에 적습니다." },
+                { "card": "scene-renderer", "function": "RenderLabObjects", "description": "불투명한 것을 모두 그린 뒤 유리판을 그립니다." },
+                { "card": "glass-pass", "function": "CreatePipelineSettings", "description": "알파 섞기를 켜고 깊이를 남길지 정합니다." },
+                { "card": "glass-pass", "function": "Draw", "description": "정렬을 켜면 카메라에서 먼 판부터 그립니다." },
+                { "card": "shader", "function": "PSGlass", "description": "판의 색과 알파를 냅니다." }
             ]
         }
     ],

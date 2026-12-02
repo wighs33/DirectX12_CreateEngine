@@ -25,6 +25,17 @@ void GuideFeaturePage::Draw(
     ImGui::TextWrapped("%s", feature.howTo.c_str());
     ImGui::Dummy(ImVec2(0.0f, 4.0f));
 
+    // 실험실 스위치는 화면으로 확인한 것을 면접 답으로 옮겨 볼 수 있게 질문을 먼저 보여 줍니다.
+    if (!feature.interviewQuestion.empty())
+    {
+        GuideTheme::DrawHeading("면접 질문", GuideTheme::HeadingFontSize);
+        ImGui::TextWrapped("%s", feature.interviewQuestion.c_str());
+        ImGui::PushStyleColor(ImGuiCol_Text, GuideTheme::MutedTextColor);
+        ImGui::TextWrapped("%s", feature.interviewAnswer.c_str());
+        ImGui::PopStyleColor();
+        ImGui::Dummy(ImVec2(0.0f, 4.0f));
+    }
+
     GuideTheme::DrawHeading("움직이는 순서", GuideTheme::HeadingFontSize);
 
     std::vector<std::string> cardIds;
