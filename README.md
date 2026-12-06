@@ -6,20 +6,21 @@
 
 C++와 DirectX 12로 만든 툰 렌더링 엔진입니다. 판도라 IP 게임(Pandora Arena, Pandora Battle)의 캐릭터를 게임과 같은 그림체로 그리는 것이 목표입니다. 그래서 사실적인 조명 대신 2단 명암, 외곽선, 그림자처럼 툰 렌더링에 필요한 것만 담습니다.
 
-에디터의 물음표(`?`)를 누르면 그 기능이 어떤 클래스를 거쳐 움직이는지 엔진 안의 카드 도감으로 보여 줍니다. 그래픽스 실험실 창에서는 깊이 테스트, MSAA, 밉맵 같은 개념 20가지를 이 엔진의 화면에서 끄고 켜 보고, 물음표로 그 개념의 면접 질문과 답을 엽니다. 도감, 툰 렌더링, 실험실 코드는 Claude Code와 함께 작성하고 있습니다.
+에디터의 물음표(`?`)를 누르면 그 기능이 어떤 클래스를 거쳐 움직이는지 엔진 안의 카드 도감으로 보여 줍니다. 그래픽스 실험실 창에서는 깊이 테스트, MSAA, 밉맵 같은 개념 22가지를 이 엔진의 화면에서 끄고 켜 보고, 물음표로 그 개념의 면접 질문과 답을 엽니다. 장면 뒤에는 웹(Three.js)에서 코드로만 그린 초원을 D3D12로 옮긴 배경이 있습니다. 도감, 툰 렌더링, 실험실, 초원 코드는 Claude Code와 함께 작성하고 있습니다.
 
-[단계별로 만든 것](#단계별로-만든-것) · [툰 렌더링](#툰-렌더링-구현) · [그래픽스 실험실](#그래픽스-실험실) · [도감](#물음표에서-클래스-카드까지) · [코드 구조](#코드-구조) · [빌드와 실행](#빌드와-실행) · [포트폴리오 페이지](https://hyeonsik-game-portfolio.vercel.app/projects/directx12-engine/)
+[단계별로 만든 것](#단계별로-만든-것) · [툰 렌더링](#툰-렌더링-구현) · [그래픽스 실험실](#그래픽스-실험실) · [코드로 그린 초원](#코드로-그린-초원-배경) · [도감](#물음표에서-클래스-카드까지) · [코드 구조](#코드-구조) · [빌드와 실행](#빌드와-실행) · [포트폴리오 페이지](https://hyeonsik-game-portfolio.vercel.app/projects/directx12-engine/)
 
 ## 한눈에 보기
 
 | 항목 | 내용 |
 |---|---|
 | 언어와 API | C++17, DirectX 12, HLSL(실행할 때 `D3DCompileFromFile`로 컴파일) |
-| 한 프레임 | 그림자 맵 → 2단 명암 → 외곽선 → MSAA 4배 평균 → 에디터 |
+| 한 프레임 | 그림자 맵 → 먼 초원 → 2단 명암 → 외곽선 → 가까운 초원 → MSAA 4배 평균 → 에디터 |
 | 에디터 | Dear ImGui와 ImGuizmo로 만든 물체 만들기 · 고르기 · 옮기기, 장면 저장, 재질별 Style 패널 |
-| 실험실 | 그래픽스 개념 20가지를 끄고 켜는 스위치, 스위치마다 클래스 · 도감 카드 · 면접 질문 |
+| 실험실 | 그래픽스 개념 22가지를 끄고 켜는 스위치, 스위치마다 클래스 · 도감 카드 · 면접 질문 |
+| 배경 | 웹에서 만든 초원을 옮겨 풀 40만 포기와 나무, 망루를 인스턴싱으로 그리고, 먼 산은 깊이 범위를 나눠 그립니다 |
 | 모델 | glTF 2.0을 직접 만든 리더로 읽고, 텍스처는 WIC로 읽어 밉맵을 만듭니다 |
-| 도감 | 카드 123장(클래스 111개), 기능 설명 37개, 단계 7개(커밋 74개) |
+| 도감 | 카드 141장(클래스 127개), 기능 설명 39개, 단계 8개(커밋 78개) |
 | 비교 | 같은 장면을 Pandora Arena 셰이더(Unity URP)로 그린 그림과 색 차이 중앙값 1\~4(0\~255) |
 
 ## 단계별로 만든 것
@@ -38,7 +39,8 @@ C++와 DirectX 12로 만든 툰 렌더링 엔진입니다. 판도라 IP 게임(P
 <td width="33%" valign="top"><img src="Docs/Readme/stage-5.webp" alt="5단계 화면 · Style 패널과 Luna"><br><b>5단계 · 스타일 저장</b><br><sub>2026.11.25 – 12.02 · 커밋 11개</sub><br>재질마다 그림체 값을 고쳐 저장하는 Style 패널과 Unity로 옮기는 스크립트</td>
 </tr>
 <tr>
-<td width="33%" valign="top"><img src="Docs/Readme/stage-6.webp" alt="6단계 화면 · 실험실의 디버그 보기로 법선을 색으로 칠한 Luna"><br><b>6단계 · 그래픽스 실험실</b><br><sub>2026.12.02 · 커밋 4개</sub><br>깊이 테스트부터 PSO 미리 만들기까지 그래픽스 개념 20가지를 끄고 켜 보는 실험실 창과 면접 질문</td>
+<td width="33%" valign="top"><img src="Docs/Readme/stage-6.webp" alt="6단계 화면 · 실험실의 디버그 보기로 법선을 색으로 칠한 Luna"><br><b>6단계 · 그래픽스 실험실</b><br><sub>2026.12.02 · 커밋 5개</sub><br>깊이 테스트부터 PSO 미리 만들기까지 그래픽스 개념 20가지를 끄고 켜 보는 실험실 창과 면접 질문</td>
+<td width="33%" valign="top"><img src="Docs/Readme/stage-meadow.webp" alt="번외 화면 · 코드로 그린 초원의 흙길 위에 선 Luna, 뒤로 망루와 오두막, 먼 산"><br><b>번외 · 코드로 그린 초원</b><br><sub>2026.12.07 · 커밋 3개</sub><br>웹에서 코드로만 그린 초원을 D3D12로 옮긴 배경과, 먼 산까지 그리는 깊이 범위 나누기</td>
 </tr>
 </table>
 
@@ -49,14 +51,16 @@ C++와 DirectX 12로 만든 툰 렌더링 엔진입니다. 판도라 IP 게임(P
 ```mermaid
 flowchart LR
     V["보이는 물체 고르기<br/>SceneVisibility"] --> S["그림자 맵<br/>ShadowPass"]
-    S --> T["2단 명암<br/>ToonPass"]
+    S --> F["먼 초원과 하늘<br/>MeadowRenderer"]
+    F --> T["2단 명암<br/>ToonPass"]
     T --> O["외곽선<br/>OutlinePass"]
-    O --> R["MSAA 4배 평균<br/>SceneTarget"]
+    O --> N["가까운 초원<br/>MeadowRenderer"]
+    N --> R["MSAA 4배 평균<br/>SceneTarget"]
     R --> E["에디터와 도감<br/>ImGuiLayer"]
     E --> P["화면에 표시<br/>D3D12SwapChain"]
 ```
 
-`D3D12Context::RenderFrame`이 한 프레임을 이 순서로 기록합니다. 그림자 패스는 화면 밖에 있어도 빛의 시야에 든 물체를 그리고, 화면 패스는 카메라에 보이는 물체만 그립니다. 물체를 먼저 그려 두기 때문에 안쪽에 가려진 외곽선은 깊이 비교에서 지워집니다.
+`D3D12Context::RenderFrame`이 한 프레임을 이 순서로 기록합니다. 그림자 패스는 화면 밖에 있어도 빛의 시야에 든 물체를 그리고, 화면 패스는 카메라에 보이는 물체만 그립니다. 물체를 먼저 그려 두기 때문에 안쪽에 가려진 외곽선은 깊이 비교에서 지워집니다. 초원은 엔진의 Far 평면 너머를 먼저 그리고 깊이를 지운 뒤, 장면 다음에 가까운 부분을 장면과 같은 깊이 범위로 그려 캐릭터와 풀이 서로 가립니다([코드로 그린 초원 배경](#코드로-그린-초원-배경)).
 
 ### 2단 명암과 림라이트
 
@@ -126,7 +130,7 @@ Style 패널에서 그늘색, 경계, 림라이트, 외곽선 값을 고치면 �
 
 <sub>실험실 창에서 Depth Test 옆의 물음표를 누르면 열리는 도감 페이지입니다.</sub>
 
-아래 막대의 `Lab`을 누르면 오른쪽에 실험실 창이 열립니다. 면접에서 자주 묻는 그래픽스 개념 20가지를 이 엔진의 장면에서 하나씩 끄고 켜 보는 창입니다. 스위치마다 클래스 하나와 도감 카드가 있고, 스위치 옆의 `?`는 그 개념의 면접 질문과 답, 스위치 값이 거쳐 가는 클래스를 차례로 보여 줍니다.
+아래 막대의 `Lab`을 누르면 오른쪽에 실험실 창이 열립니다. 면접에서 자주 묻는 그래픽스 개념 22가지를 이 엔진의 장면에서 하나씩 끄고 켜 보는 창입니다. 스위치마다 클래스 하나와 도감 카드가 있고, 스위치 옆의 `?`는 그 개념의 면접 질문과 답, 스위치 값이 거쳐 가는 클래스를 차례로 보여 줍니다.
 
 <table>
 <tr>
@@ -163,10 +167,33 @@ Style 패널에서 그늘색, 경계, 림라이트, 외곽선 값을 고치면 �
 | | GPU frame · Pixel Cost | CPU 병목과 GPU 병목은 어떻게 구분하나요? |
 | | Clear Cache · Prebuild All | 셰이더 컴파일 끊김은 왜 생기고 어떻게 줄이나요? |
 | Blending | Glass panes · Sort back to front · Write depth | 반투명 물체는 왜 정렬해서 그리나요? |
+| Background | Meadow background | 풀 수십만 포기가 있는 넓은 배경을 실시간으로 어떻게 그리나요? |
+| | Split depth range | Near와 Far 평면은 깊이 정밀도에 어떤 영향을 주나요? 아주 먼 배경은 어떻게 그리나요? |
 
-큐브 16,384개를 큐브마다 따로 그리면 한 프레임의 그리기 명령이 16,419개이고, 큐브 밭을 기록하는 데 CPU 0.62 ms, 그리는 데 GPU 0.61 ms가 들었습니다. 인스턴싱하면 명령이 36개로 줄고 GPU 시간도 0.11 ms였습니다. GPU 시간은 Timestamp Query로 그림자, 장면, 실험실 물체, 합치기, UI 사이마다 시각을 찍어 잽니다. 같은 장면에서 픽셀마다 쓸모없는 계산을 더하는 Pixel Cost를 64로 올리면 GPU 프레임이 0.3 ms 안팎에서 4.43 ms로 늘어납니다.
+큐브 16,384개를 큐브마다 따로 그리면 한 프레임의 그리기 명령이 16,419개이고, 큐브 밭을 기록하는 데 CPU 0.62 ms, 그리는 데 GPU 0.61 ms가 들었습니다. 인스턴싱하면 명령이 36개로 줄고 GPU 시간도 0.11 ms였습니다. GPU 시간은 Timestamp Query로 그림자, 먼 초원, 장면, 가까운 초원, 실험실 물체, 합치기, UI 사이마다 시각을 찍어 잽니다. 같은 장면에서 픽셀마다 쓸모없는 계산을 더하는 Pixel Cost를 64로 올리면 GPU 프레임이 0.3 ms 안팎에서 4.43 ms로 늘어납니다. 이 문단의 시간은 초원 배경을 넣기 전에 잰 값입니다.
 
 설정을 바꿔도 바로 그릴 수 있게, PSO는 셰이더 이름, 지울 면, 표본 수, 깊이, 섞기, 형식을 열쇠로 `PipelineCache`에 모아 둡니다. 처음 쓰는 설정은 그 자리에서 만드는데, 큐브 밭의 첫 PSO는 셰이더 컴파일을 합쳐 40 ms가 걸렸고 실험실 설정의 조합 322개를 미리 만드는 데는 68 ms가 걸렸습니다. 표본 수나 그림자 맵 크기처럼 GPU Resource를 다시 만들어야 하는 값은 GPU가 쉬기를 기다린 뒤 바꿉니다(`D3D12Context::ApplyLabChanges`). 텍스처는 형식을 정하지 않은(TYPELESS) Resource 하나에 sRGB로 읽는 SRV와 저장된 값 그대로 읽는 SRV를 함께 두고, 밉맵은 불러올 때 CPU에서 만듭니다.
+
+## 코드로 그린 초원 배경
+
+<table>
+<tr>
+<td width="33%" valign="top"><img src="Docs/Readme/meadow-split-on.webp" alt="초원 위의 Luna. 뒤로 오두막과 망루, 먼 산이 보입니다"><br><sub>먼 패스가 엔진의 Far 평면(100m) 너머의 산과 망루, 오두막을 그립니다</sub></td>
+<td width="33%" valign="top"><img src="Docs/Readme/meadow-split-off.webp" alt="깊이 범위를 나누지 않은 초원. 100m 너머가 잘려 하늘만 보입니다"><br><sub>Split depth range를 끄면 100m 너머가 잘려 하늘만 남습니다</sub></td>
+<td width="33%" valign="top"><img src="Docs/Readme/meadow-off.webp" alt="초원을 끈 장면. 지우는 색 앞에 Luna와 큐브, 구만 있습니다"><br><sub>Meadow background를 끄면 장면 뒤에 지우는 색만 남습니다</sub></td>
+</tr>
+</table>
+
+웹에서 Three.js로 만든 「코드로 그린 초원」을 C++와 HLSL로 옮겨 엔진의 배경으로 그립니다. 모델 파일이나 그림 파일 없이 땅, 강과 연못, 나무, 바위, 망루와 오두막, 풀과 꽃을 모두 코드로 만듭니다. 같은 씨앗이면 웹 원본과 같은 수가 나오도록 Mulberry32 난수와 노이즈를 같은 식으로 옮겼습니다. 엔진의 원점은 초원의 흙길 위 무대에 놓이고, 실험실의 Background 묶음에서 끄고 켭니다.
+
+- 시작할 때 CPU에서 한 번 만들어 GPU에 올리고 버립니다. Release에서 약 0.2초가 걸립니다(`MeadowWorld`).
+- 풀 40만 포기(가까운 풀 30만, 먼 풀 10만), 꽃 2만 6천 포기, 잎 47,574장, 벽돌 1,942개를 인스턴싱으로 그립니다. 정점은 Input Layout 없이 Vertex Shader가 Structured Buffer에서 직접 읽습니다(Vertex Pulling).
+- 풀은 카메라 주변의 반복 타일에 깔고, 땅의 높이와 종류를 구운 텍스처를 Vertex Shader가 읽어 땅 위에 세웁니다.
+- 엔진의 그림자 맵을 초원도 읽어 캐릭터의 그림자가 흙길과 풀 위에 생깁니다. 나무와 망루의 그림자는 초원의 해에서 본 그림자 맵(2048칸, 가로세로 140m)에 따로 그립니다.
+
+엔진의 기본 깊이 범위는 0.1\~100m입니다. 원근 투영의 깊이는 near 근처에 정밀도가 몰려, far만 늘리면 2km 떨어진 산에서 깊이 한 칸이 약 2.4m가 됩니다(D32_FLOAT). 그래서 같은 Projection에서 깊이 범위만 90m\~8km로 바꾼 먼 패스로 산과 하늘을 먼저 그리고, 깊이를 지운 뒤 장면과 가까운 초원을 엔진의 범위로 그립니다(`MeadowRenderer`). 먼 패스에서는 2km의 깊이 한 칸이 약 3mm입니다. 두 범위가 겹치는 90\~100m에는 틈이 생기지 않고, 반투명한 물만 먼 패스에서 버려 두 번 섞이지 않게 합니다. 하늘은 깊이 1.0에 그려 아무것도 그리지 않은 곳만 칠합니다.
+
+Luna와 큐브, 구를 놓은 장면을 1280×720, MSAA 4배로 그리면 GPU 프레임 3.62 ms 가운데 먼 초원이 1.69 ms, 가까운 초원이 1.02 ms, 두 그림자 맵이 0.33 ms였습니다(그리기 명령 57개, 삼각형 397만 개).
 
 ## 물음표에서 클래스 카드까지
 
@@ -198,7 +225,9 @@ flowchart LR
     ctx --> renderer["SceneRenderer<br/>장면 그리기"]
     ctx --> imgui["ImGuiLayer<br/>편집기 그리기"]
     ctx --> editor["SceneEditor<br/>편집기"]
-    ctx --> lab["GraphicsLab<br/>실험실 스위치 20개"]
+    ctx --> lab["GraphicsLab<br/>실험실 스위치 21개"]
+    ctx --> meadow["MeadowRenderer<br/>코드로 그린 초원"]
+    meadow --> meadowParts["MeadowWorld · MeadowResources<br/>MeadowPipelines · Meadow.hlsl"]
     renderer --> frame["SceneVisibility · SceneConstants<br/>ShadowCamera · ShadowMap"]
     renderer --> passes["ShadowPass · ToonPass · OutlinePass<br/>CubeFieldPass · GlassPass"]
     renderer --> cache["PipelineCache<br/>설정마다 PSO"]
@@ -208,7 +237,7 @@ flowchart LR
 ```
 
 <details>
-<summary>묶음 27개와 카드 123장 전체 보기</summary>
+<summary>묶음 30개와 카드 141장 전체 보기</summary>
 
 | 묶음 | 카드 |
 |---|---|
@@ -238,6 +267,9 @@ flowchart LR
 | 실험실: 안티앨리어싱과 그림자 | `MsaaSwitch` · `ShadowMapSwitch` · `ShadowBiasSwitch` |
 | 실험실: 셰이딩과 텍스처 | `LightingModelSwitch` · `OutlineNormalSwitch` · `DebugViewSwitch` · `MipmapSwitch` · `TextureFilterSwitch` · `SrgbSwitch` |
 | 실험실: 성능과 섞기 | `InstancingSwitch` · `OverdrawSwitch` · `GpuTimingSwitch` · `PsoWarmupSwitch` · `TransparencySwitch` |
+| 실험실: 배경 | `MeadowSwitch` |
+| 초원 만들기 | `MeadowRandom` · `MeadowNoise` · `MeadowLayout` · `MeadowTerrain` · `MeadowShapes` · `MeadowMeshBuilder` · `MeadowPlants` · `MeadowLeafList` · `MeadowBuildings` · `MeadowWorld` |
+| 초원 그리기 | `MeadowSpace` · `MeadowSunlight` · `MeadowSunCamera` · `MeadowResources` · `MeadowPipelines` · `MeadowRenderer` · `Meadow.hlsl` |
 | 값만 담는 파일 | `D3D12Config` · `RenderPassContext` · `ModelData` · `MaterialStyle` · `SceneData` · `EngineGuideData` · `LabValues` |
 
 </details>
@@ -248,8 +280,8 @@ flowchart LR
 
 1. Windows 10/11 x64와 DirectX 12를 지원하는 GPU, Visual Studio 2022(「C++를 사용한 데스크톱 개발」, v143 도구 집합, Windows SDK)가 필요합니다.
 2. `DirectX12_Study.sln`을 열고 `x64`의 `Debug` 또는 `Release`로 빌드한 뒤 실행합니다. 프로젝트 이름(DirectX12_Study)은 공부용으로 시작할 때의 이름입니다.
-3. 엔진은 `Shader.hlsl`과 `Assets/`를 현재 폴더에서 읽습니다. Visual Studio에서 실행하면 프로젝트 폴더가 현재 폴더가 됩니다. exe를 직접 실행할 때는 저장소 맨 위 폴더에서 실행합니다.
-4. 처음에는 빈 장면입니다. 왼쪽 Create 패널에서 Cube, Sphere, Plane을 만들거나, `Assets/Models` 아래의 glTF(예: TestCube)를 골라 Add로 놓습니다. Save Scene과 Load Scene은 `Scenes/Scene.json`을 씁니다.
+3. 엔진은 `Shader.hlsl`, `Meadow.hlsl`과 `Assets/`를 현재 폴더에서 읽습니다. Visual Studio에서 실행하면 프로젝트 폴더가 현재 폴더가 됩니다. exe를 직접 실행할 때는 저장소 맨 위 폴더에서 실행합니다.
+4. 처음에는 물체가 없고 뒤에 초원만 보입니다. 왼쪽 Create 패널에서 Cube, Sphere, Plane을 만들거나, `Assets/Models` 아래의 glTF(예: TestCube)를 골라 Add로 놓습니다. Save Scene과 Load Scene은 `Scenes/Scene.json`을 씁니다.
 
 Luna 모델은 저장소에 넣지 않았습니다(`.gitignore`). 원본 블렌드 파일이 있을 때 [`Tools/Blender/export_luna.py`](Tools/Blender/export_luna.py)로 `Assets/Models/Luna`에 T 포즈 glTF를 내보냅니다.
 
@@ -275,6 +307,7 @@ Assets/Styles/PandoraStyle.json      재질마다 그림체 값
 Assets/Models/TestCube/              시험용 glTF
 Assets/Textures/LabChecker.png       실험실의 체크무늬 바닥 그림
 Shader.hlsl                          화면, 외곽선, 그림자 셰이더
+Meadow.hlsl                          코드로 그린 초원 셰이더
 Tools/Blender/                       Luna 내보내기, 관문 1 비교 렌더, 시험 큐브 만들기
 Tools/Guide/check_guide.py           도감이 코드와 git 기록에 맞는지 검사
 Tools/Unity/PandoraStyleImporter.cs  그림체 파일을 Unity 재질에 넣기
