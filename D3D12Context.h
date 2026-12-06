@@ -8,6 +8,7 @@
 #include "GraphicsLab.h"
 #include "ImGuiLayer.h"
 #include "LabValues.h"
+#include "MeadowRenderer.h"
 #include "RenderStatistics.h"
 #include "ResourceManager.h"
 #include "Scene.h"
@@ -47,6 +48,9 @@ private:
     // 실험실 창이 그림자 맵을 그릴 수 있게 ImGui의 칸에 SRV를 만듭니다.
     void ShowShadowMapInLab();
 
+    // 초원이 이번 Frame에 읽을 카메라와 빛, 엔진의 그림자 맵을 모읍니다.
+    MeadowFrameInput CreateMeadowInput(const LabRenderState& lab) const;
+
     // Camera는 Scene을 바라보는 View Matrix만 제공하며 GameObject와 별도로 유지합니다.
     Camera camera_;
 
@@ -61,6 +65,8 @@ private:
     ResourceManager resourceManager_;
     Scene scene_;
     SceneRenderer sceneRenderer_;
+    // 장면 뒤에 그리는 코드로 그린 초원입니다.
+    MeadowRenderer meadowRenderer_;
     RenderStatistics statistics_;
 
     // 그래픽스 개념을 켜고 끄는 실험실의 값과, 렌더러가 재어 실험실 창에 돌려주는 값입니다.

@@ -180,6 +180,11 @@ const ShadowMap& SceneRenderer::GetShadowMap() const
     return shadowMap_;
 }
 
+const ShadowCamera& SceneRenderer::GetShadowCamera() const
+{
+    return shadowCamera_;
+}
+
 PipelineCache& SceneRenderer::GetPipelines()
 {
     return pipelines_;

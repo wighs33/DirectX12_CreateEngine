@@ -10,6 +10,7 @@
 #include "GuideHelpButton.h"
 #include "InstancingSwitch.h"
 #include "LightingModelSwitch.h"
+#include "MeadowSwitch.h"
 #include "MipmapSwitch.h"
 #include "OutlineNormalSwitch.h"
 #include "OverdrawSwitch.h"
@@ -181,5 +182,9 @@ void GraphicsLab::DrawSwitches(
     if (ImGui::CollapsingHeader("Blending"))
     {
         TransparencySwitch::Draw(renderState_, guideWindow);
+    }
+    if (ImGui::CollapsingHeader("Background"))
+    {
+        MeadowSwitch::Draw(renderState_, readings, guideWindow);
     }
 }

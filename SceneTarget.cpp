@@ -70,6 +70,11 @@ void SceneTarget::Begin(
     depthBuffer_.Clear(commandList);
 }
 
+void SceneTarget::ClearDepth(ID3D12GraphicsCommandList* commandList) const
+{
+    depthBuffer_.Clear(commandList);
+}
+
 void SceneTarget::ResolveTo(
     ID3D12GraphicsCommandList* commandList,
     ID3D12Resource* backBuffer,

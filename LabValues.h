@@ -46,6 +46,10 @@ struct LabRenderState
     bool sortGlass = true;
     bool glassDepthWrite = false;
 
+    // 코드로 그린 초원 배경과, 엔진의 Far 평면 너머를 깊이 범위를 따로 잡아 그리는지입니다.
+    bool showMeadow = true;
+    bool meadowDepthSplit = true;
+
     // 장면을 그릴 RTV의 형식입니다. PSO도 같은 형식으로 만들어야 합니다.
     DXGI_FORMAT GetSceneTargetFormat() const
     {
@@ -108,4 +112,7 @@ struct LabReadings
 
     // ImGui 창에 그림자 맵을 그릴 때 쓰는 값입니다. 0이면 아직 없습니다.
     std::uint64_t shadowMapPreview = 0;
+
+    // 시작할 때 초원을 CPU에서 만들고 GPU에 올리는 데 걸린 시간입니다.
+    float meadowBuildMilliseconds = 0.0f;
 };

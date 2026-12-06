@@ -85,6 +85,15 @@ public:
         TextureHeap& textureHeap,
         UINT resolution);
     const ShadowMap& GetShadowMap() const;
+    // 이번 Frame에 그림자 맵을 그린 빛의 시점입니다. BeginFrame 뒤에 읽습니다.
+    const ShadowCamera& GetShadowCamera() const;
+
+    // Root Signature와 Heap, Frame 상수를 다시 연결합니다.
+    // 자기 Root Signature를 쓰는 패스(초원)가 끝난 뒤 엔진의 패스를 이어 그릴 때 부릅니다.
+    void BindCommonState(
+        ID3D12GraphicsCommandList* commandList,
+        UINT frameIndex,
+        const ResourceManager& resourceManager) const;
 
     PipelineCache& GetPipelines();
 
@@ -114,10 +123,6 @@ private:
         const DirectX::XMMATRIX& viewProjectionMatrix,
         const LabRenderState& lab,
         const LabShaderValues& labShader);
-    void BindCommonState(
-        ID3D12GraphicsCommandList* commandList,
-        UINT frameIndex,
-        const ResourceManager& resourceManager) const;
 
     D3D12RootSignature rootSignature_;
     PipelineCache pipelines_;

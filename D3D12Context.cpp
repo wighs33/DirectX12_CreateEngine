@@ -45,6 +45,9 @@ bool D3D12Context::Initialize(HWND window, UINT width, UINT height)
         return false;
     if (!sceneRenderer_.Initialize(device, resourceManager_.GetTextureHeap()))
         return false;
+    if (!meadowRenderer_.Initialize(device, commandContext_, resourceManager_.GetTextureHeap()))
+        return false;
+    labReadings_.meadowBuildMilliseconds = meadowRenderer_.GetBuildMilliseconds();
     if (!gpuTimer_.Initialize(device, commandContext_.GetCommandQueue()))
         return false;
     if (!imguiLayer_.Initialize(device, commandContext_, window))
@@ -72,6 +75,7 @@ void D3D12Context::Update(float deltaTime)
         SetWindowTextW(window_, statistics_.CreateTitle().c_str());
     }
     sceneEditor_.Update(deltaTime, sceneTarget_.GetViewport());
+    meadowRenderer_.Update(deltaTime);
 
     // 편집 화면에서 바꾼 실험실 값을 이번 Frame을 그리기 전에 카메라와 GPU Resource에 반영합니다.
     lab_.ApplyToCamera(camera_);
@@ -127,11 +131,33 @@ bool D3D12Context::RenderFrame()
         resourceManager_,
         lab,
         statistics_);
+
+    // 초원은 Overdraw 보기와 디버그 보기에서는 그리지 않아 장면의 물체만 보이게 합니다.
+    const TextureHeap& textureHeap = resourceManager_.GetTextureHeap();
+    const bool isMeadowVisible =
+        lab.showMeadow && !lab.overdraw && lab_.GetShaderValues().debugView == 0;
+    if (isMeadowVisible)
+    {
+        // 엔진의 그림자 카메라가 이번 Frame의 자리로 옮겨진 뒤에 초원의 값을 씁니다.
+        meadowRenderer_.BeginFrame(frameIndex, CreateMeadowInput(lab));
+        meadowRenderer_.RenderShadow(commandList, frameIndex, textureHeap, statistics_);
+        sceneRenderer_.BindCommonState(commandList, frameIndex, resourceManager_);
+    }
     gpuTimer_.Mark(commandList, "Shadow map");
 
     // [7~11단계] 그릴 영역과 대상을 정하고 이전 Frame의 색과 깊이를 지웁니다.
     // Overdraw 보기는 칠한 만큼 더하므로 검은색에서 시작합니다.
     sceneTarget_.Begin(commandList, lab.srgbTarget, lab.overdraw);
+
+    // 엔진의 Far 평면 너머의 산과 하늘을 먼저 그리고 깊이만 지웁니다.
+    // 먼 패스는 near를 90m로 잡아 먼 산도 깊이를 촘촘하게 나누고, 장면은 원래 범위(기본 0.1~100m)로 그립니다.
+    if (isMeadowVisible && lab.meadowDepthSplit)
+    {
+        meadowRenderer_.RenderFar(commandList, frameIndex, textureHeap, statistics_);
+        sceneTarget_.ClearDepth(commandList);
+        sceneRenderer_.BindCommonState(commandList, frameIndex, resourceManager_);
+    }
+    gpuTimer_.Mark(commandList, "Far meadow");
 
     // [12~16단계] 장면의 물체와 외곽선을 그립니다.
     sceneRenderer_.RenderScene(
@@ -141,6 +167,14 @@ bool D3D12Context::RenderFrame()
         lab,
         statistics_);
     gpuTimer_.Mark(commandList, "Scene");
+
+    // 가까운 초원을 장면과 같은 깊이 범위로 그려 캐릭터와 풀이 서로 가립니다.
+    if (isMeadowVisible)
+    {
+        meadowRenderer_.RenderNear(commandList, frameIndex, textureHeap, statistics_);
+        sceneRenderer_.BindCommonState(commandList, frameIndex, resourceManager_);
+    }
+    gpuTimer_.Mark(commandList, "Meadow");
 
     // 실험실을 켰을 때만 큐브 밭과 유리판을 장면 위에 그립니다.
     sceneRenderer_.RenderLabObjects(
@@ -235,6 +269,25 @@ void D3D12Context::ApplyLabChanges()
         labReadings_.prebuildMilliseconds =
             sceneRenderer_.PrebuildPipelines(lab_.GetSupportedSampleCounts());
     }
+}
+
+MeadowFrameInput D3D12Context::CreateMeadowInput(const LabRenderState& lab) const
+{
+    const ShadowMap& shadowMap = sceneRenderer_.GetShadowMap();
+
+    MeadowFrameInput input;
+    input.camera = &camera_;
+    input.lightDirection = scene_.GetLighting().GetDirection();
+    DirectX::XMStoreFloat4x4(
+        &input.engineShadowViewProjection,
+        sceneRenderer_.GetShadowCamera().GetViewProjectionMatrix());
+    input.engineShadowSlot = shadowMap.GetDescriptorSlot();
+    input.engineShadowResolution = shadowMap.GetResolution();
+    input.engineShadowFilter = lab_.GetShaderValues().shadowFilter;
+    input.sampleCount = lab.sampleCount;
+    input.renderTargetFormat = lab.GetSceneTargetFormat();
+    input.isDepthSplit = lab.meadowDepthSplit;
+    return input;
 }
 
 void D3D12Context::ShowShadowMapInLab()

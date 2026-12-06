@@ -27,6 +27,9 @@ public:
         bool isSrgb,
         bool isClearToBlack) const;
 
+    // 색은 두고 깊이만 지웁니다. 깊이 범위가 다른 패스 사이에서 앞 패스의 깊이를 버릴 때 씁니다.
+    void ClearDepth(ID3D12GraphicsCommandList* commandList) const;
+
     // 표본의 평균을 BackBuffer에 씁니다. 표본이 하나면 그대로 복사합니다.
     // BackBuffer는 PRESENT 상태로 받아 RENDER_TARGET 상태로 돌려줍니다.
     void ResolveTo(
