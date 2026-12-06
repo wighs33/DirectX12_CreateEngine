@@ -5413,7 +5413,21 @@
                 { "hash": "72b284e", "title": "README의 다음 단계 앞에 그래픽스 실험실 넣기", "cards": [] },
                 { "hash": "4235844", "title": "그래픽스 실험실 창과 스위치 20개 추가", "cards": ["graphics-lab","cube-field-pass","glass-pass","gpu-timer","depth-test-switch","face-cull-switch","frustum-cull-switch","projection-switch","clip-plane-switch","transform-order-switch","msaa-switch","shadow-map-switch","shadow-bias-switch","lighting-model-switch","outline-normal-switch","debug-view-switch","mipmap-switch","texture-filter-switch","srgb-switch","instancing-switch","overdraw-switch","gpu-timing-switch","pso-warmup-switch","transparency-switch","shader-library","pipeline-cache","mip-chain-builder","lab-values"] },
                 { "hash": "69c7fbd", "title": "도감에 실험실 카드 28장과 면접 질문 추가", "cards": [] },
-                { "hash": "f15c5a6", "title": "README에 그래픽스 실험실과 6단계 넣기", "cards": [] }
+                { "hash": "f15c5a6", "title": "README에 그래픽스 실험실과 6단계 넣기", "cards": [] },
+                { "hash": "01aeda2", "title": "도감에 6단계 그래픽스 실험실 기록 추가", "cards": [] }
+            ]
+        },
+        {
+            "id": "stage-meadow",
+            "name": "번외 코드로 그린 초원",
+            "date": "2026.12.07",
+            "made": "웹에서 Three.js로 만든 「코드로 그린 초원」을 C++와 HLSL로 옮겨 엔진의 배경으로 그렸습니다. 땅, 강과 연못, 넓은 잎 나무와 소나무, 먼 숲, 바위, 망루와 오두막, 풀 40만 포기와 꽃을 시작할 때 CPU에서 만들고, 엔진의 원점을 흙길 위 무대에 놓았습니다. 엔진의 Far 평면 너머는 깊이 범위를 따로 잡은 먼 패스로 그리고, 캐릭터의 그림자도 초원에 드리웁니다. 실험실에 Background 묶음과 물음표 두 개를 더했습니다.",
+            "learned": "Vertex Pulling(Structured Buffer와 Byte Address Buffer), 인덱스로 그리는 인스턴싱, 반복 타일로 까는 풀, 구운 높이 텍스처를 Vertex Shader에서 읽기, 왼손과 오른손 좌표계 사이의 z 뒤집기와 앞면의 감김 방향, 깊이 정밀도와 깊이 범위 나누기, Alpha to Coverage, 그림자 맵 두 장 합치기, 자기 Root Signature로 그린 뒤 엔진의 상태 다시 연결하기",
+            "checked": "실험실의 스위치(초원 끄기, 깊이 범위 나누기, PCF, MSAA 1x와 8x, sRGB 저장, 깊이 테스트, 체크무늬 바닥, Far 1m와 10000m, 직교 투영)를 하나씩 바꿔 화면을 찍어 확인했습니다. 1280×720, MSAA 4배에서 GPU 프레임은 3.62 ms(먼 초원 1.69 ms, 가까운 초원 1.02 ms)였고, 초원을 만드는 데 Release에서 약 0.2초가 걸렸습니다. Debug와 Release 빌드에 경고가 없고 D3D12 디버그 메시지도 없었습니다. 깊이 범위를 나누지 않고 Far를 10000m로 늘려도 이 장면에서 눈에 띄는 Z-fighting은 보이지 않아, 정밀도 차이는 계산한 값(2km에서 약 2.4m와 약 3mm)으로 적었습니다. 두 물음표가 면접 질문 페이지를 여는 것을 화면에서 확인했습니다.",
+            "commits": [
+                { "hash": "1b9691d", "title": "코드로 그린 초원 배경 추가", "cards": ["meadow-switch","meadow-random","meadow-noise","meadow-layout","meadow-terrain","meadow-shapes","meadow-mesh-builder","meadow-plants","meadow-leaf-list","meadow-buildings","meadow-world","meadow-space","meadow-sunlight","meadow-sun-camera","meadow-resources","meadow-pipelines","meadow-renderer","meadow-shader"] },
+                { "hash": "09a93c6", "title": "도감에 초원 카드 18장과 면접 질문 추가", "cards": [] },
+                { "hash": "9e1e02e", "title": "README에 코드로 그린 초원과 번외 단계 넣기", "cards": [] }
             ]
         }
     ]
