@@ -25,13 +25,13 @@ void GuideFeaturePage::Draw(
     ImGui::TextWrapped("%s", feature.howTo.c_str());
     ImGui::Dummy(ImVec2(0.0f, 4.0f));
 
-    // 실험실 스위치는 화면으로 확인한 것을 면접 답으로 옮겨 볼 수 있게 질문을 먼저 보여 줍니다.
-    if (!feature.interviewQuestion.empty())
+    // 실험실 스위치는 그 개념의 질문과 답을 움직이는 순서보다 먼저 보여 줍니다.
+    if (!feature.question.empty())
     {
-        GuideTheme::DrawHeading("면접 질문", GuideTheme::HeadingFontSize);
-        ImGui::TextWrapped("%s", feature.interviewQuestion.c_str());
+        GuideTheme::DrawHeading("질문과 답", GuideTheme::HeadingFontSize);
+        ImGui::TextWrapped("%s", feature.question.c_str());
         ImGui::PushStyleColor(ImGuiCol_Text, GuideTheme::MutedTextColor);
-        ImGui::TextWrapped("%s", feature.interviewAnswer.c_str());
+        ImGui::TextWrapped("%s", feature.answer.c_str());
         ImGui::PopStyleColor();
         ImGui::Dummy(ImVec2(0.0f, 4.0f));
     }

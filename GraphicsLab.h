@@ -14,7 +14,7 @@ class EngineGuideWindow;
 class ResourceManager;
 class Scene;
 
-// 면접에서 자주 묻는 그래픽스 개념을 하나씩 켜고 끄며 화면으로 확인하는 창입니다.
+// 그래픽스 개념을 하나씩 켜고 끄며 이 엔진의 화면으로 확인하는 창입니다.
 // 스위치마다 클래스가 하나씩 있고, 모든 스위치 옆에 설명을 여는 물음표가 있습니다.
 // 모든 값의 기본은 실험실이 없을 때의 엔진과 같습니다.
 class GraphicsLab final

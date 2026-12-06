@@ -9,7 +9,7 @@ struct LabRenderState;
 
 // 한 픽셀에 표본을 여러 개 두고, 삼각형이 덮은 표본의 비율만큼 색을 섞어 가장자리의 계단을 줄입니다.
 // 표본 수를 바꾸면 색과 깊이 Texture를 새로 만들고 PSO도 그 표본 수로 다시 꺼냅니다.
-// 면접 질문 : MSAA와 SSAA는 무엇이 다른가요? MSAA는 왜 디퍼드 렌더링과 잘 맞지 않나요?
+// 이 스위치로 확인하는 질문 : MSAA와 SSAA는 무엇이 다른가요? MSAA는 왜 디퍼드 렌더링과 잘 맞지 않나요?
 class MsaaSwitch final
 {
 public:

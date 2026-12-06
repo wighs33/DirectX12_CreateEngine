@@ -128,7 +128,7 @@ void GraphicsLab::DrawSwitches(
     ResourceManager& resourceManager,
     const Camera& camera)
 {
-    // 면접에서 묻는 순서대로 묶었습니다. 묶음마다 접을 수 있습니다.
+    // 비슷한 개념끼리 묶었습니다. 묶음마다 접을 수 있습니다.
     if (ImGui::CollapsingHeader("Depth & Culling", ImGuiTreeNodeFlags_DefaultOpen))
     {
         DepthTestSwitch::Draw(renderState_, guideWindow);

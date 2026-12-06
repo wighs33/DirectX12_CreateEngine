@@ -130,11 +130,11 @@ namespace
         feature.id = featureJson.at("id").get<std::string>();
         feature.name = featureJson.at("name").get<std::string>();
         feature.howTo = featureJson.at("howTo").get<std::string>();
-        if (featureJson.contains("interview"))
+        if (featureJson.contains("qna"))
         {
-            const Json& interviewJson = featureJson.at("interview");
-            feature.interviewQuestion = interviewJson.at("question").get<std::string>();
-            feature.interviewAnswer = interviewJson.at("answer").get<std::string>();
+            const Json& qnaJson = featureJson.at("qna");
+            feature.question = qnaJson.at("question").get<std::string>();
+            feature.answer = qnaJson.at("answer").get<std::string>();
         }
 
         for (const Json& stepJson : featureJson.at("steps"))

@@ -82,9 +82,9 @@ struct GuideFeature
     std::string id;
     std::string name;
     std::string howTo;
-    // 실험실 스위치는 그 스위치로 답해 볼 면접 질문과 답의 요점을 함께 적습니다. 없으면 비어 있습니다.
-    std::string interviewQuestion;
-    std::string interviewAnswer;
+    // 실험실 스위치는 그 스위치로 확인하는 개념의 질문과 답을 함께 적습니다. 없으면 비어 있습니다.
+    std::string question;
+    std::string answer;
     std::vector<GuideStep> steps;
 };
 
