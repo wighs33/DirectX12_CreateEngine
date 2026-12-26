@@ -6,21 +6,22 @@
 
 C++와 DirectX 12로 만든 툰 렌더링 엔진입니다. 판도라 IP 게임(Pandora Arena, Pandora Battle)의 캐릭터를 게임과 같은 그림체로 그리는 것이 목표입니다. 그래서 사실적인 조명 대신 2단 명암, 외곽선, 그림자처럼 툰 렌더링에 필요한 것만 담습니다.
 
-에디터의 물음표(`?`)를 누르면 그 기능이 어떤 클래스를 거쳐 움직이는지 엔진 안의 카드 도감으로 보여 줍니다. 그래픽스 실험실 창에서는 깊이 테스트, MSAA, 밉맵 같은 개념 22가지를 이 엔진의 화면에서 끄고 켜 보고, 물음표로 그 개념의 질문과 답, 스위치 값이 거쳐 가는 클래스를 엽니다. 장면 뒤에는 웹(Three.js)에서 코드로만 그린 초원을 D3D12로 옮긴 배경이 있습니다. 도감, 툰 렌더링, 실험실, 초원 코드는 Claude Code와 함께 작성하고 있습니다.
+에디터의 물음표(`?`)를 누르면 그 기능이 어떤 클래스를 거쳐 움직이는지 엔진 안의 카드 도감으로 보여 줍니다. 그래픽스 실험실 창에서는 깊이 테스트, MSAA, 밉맵 같은 개념 26가지를 이 엔진의 화면에서 끄고 켜 보고, 물음표로 그 개념의 질문과 답, 스위치 값이 거쳐 가는 클래스를 엽니다. 장면 뒤에는 웹(Three.js)에서 코드로만 그린 초원을 D3D12로 옮긴 배경이 있고, 초원의 여울에서는 물을 입자 1만 9천 개로 나눠 GPU에서 흘립니다. 도감, 툰 렌더링, 실험실, 초원, 물 시뮬레이션 코드는 Claude Code와 함께 작성하고 있습니다.
 
-[단계별로 만든 것](#단계별로-만든-것) · [툰 렌더링](#툰-렌더링-구현) · [그래픽스 실험실](#그래픽스-실험실) · [코드로 그린 초원](#코드로-그린-초원-배경) · [도감](#물음표에서-클래스-카드까지) · [코드 구조](#코드-구조) · [빌드와 실행](#빌드와-실행) · [포트폴리오 페이지](https://hyeonsik-game-portfolio.vercel.app/projects/directx12-engine/)
+[단계별로 만든 것](#단계별로-만든-것) · [툰 렌더링](#툰-렌더링-구현) · [그래픽스 실험실](#그래픽스-실험실) · [코드로 그린 초원](#코드로-그린-초원-배경) · [얕은 물 시뮬레이션](#여울의-얕은-물-시뮬레이션) · [도감](#물음표에서-클래스-카드까지) · [코드 구조](#코드-구조) · [빌드와 실행](#빌드와-실행) · [포트폴리오 페이지](https://hyeonsik-game-portfolio.vercel.app/projects/directx12-engine/)
 
 ## 한눈에 보기
 
 | 항목 | 내용 |
 |---|---|
 | 언어와 API | C++17, DirectX 12, HLSL(실행할 때 `D3DCompileFromFile`로 컴파일) |
-| 한 프레임 | 그림자 맵 → 먼 초원 → 2단 명암 → 외곽선 → 가까운 초원 → MSAA 4배 평균 → 에디터 |
+| 한 프레임 | 물 시뮬레이션 → 그림자 맵 → 먼 초원 → 2단 명암 → 외곽선 → 가까운 초원과 물 → MSAA 4배 평균 → 에디터 |
 | 에디터 | Dear ImGui와 ImGuizmo로 만든 물체 만들기 · 고르기 · 옮기기, 장면 저장, 재질별 Style 패널 |
-| 실험실 | 그래픽스 개념 22가지를 끄고 켜는 스위치, 스위치마다 클래스 · 도감 카드 · 질문과 답 |
+| 실험실 | 그래픽스 개념 26가지를 끄고 켜는 스위치, 스위치마다 클래스 · 도감 카드 · 질문과 답 |
 | 배경 | 웹에서 만든 초원을 옮겨 풀 40만 포기와 나무, 망루를 인스턴싱으로 그리고, 먼 산은 깊이 범위를 나눠 그립니다 |
+| 물 시뮬레이션 | 여울의 물을 입자 18,835개로 나눠 Compute Shader로 흘리는 얕은 물 SPH. 칸으로 이웃을 찾아 한 걸음 0.4\~0.5 ms, 벽 시험의 깊이는 이론과 0.02% 차이 |
 | 모델 | glTF 2.0을 직접 만든 리더로 읽고, 텍스처는 WIC로 읽어 밉맵을 만듭니다 |
-| 도감 | 카드 141장(클래스 127개), 기능 설명 39개, 단계 8개(커밋 82개) |
+| 도감 | 카드 150장(클래스 134개), 기능 설명 43개, 단계 9개(커밋 86개) |
 | 비교 | 같은 장면을 Pandora Arena 셰이더(Unity URP)로 그린 그림과 색 차이 중앙값 1\~4(0\~255) |
 
 ## 단계별로 만든 것
@@ -40,7 +41,8 @@ C++와 DirectX 12로 만든 툰 렌더링 엔진입니다. 판도라 IP 게임(P
 </tr>
 <tr>
 <td width="33%" valign="top"><img src="Docs/Readme/stage-6.webp" alt="6단계 화면 · 실험실의 디버그 보기로 법선을 색으로 칠한 Luna"><br><b>6단계 · 그래픽스 실험실</b><br><sub>2026.12.02 · 커밋 5개</sub><br>깊이 테스트부터 PSO 미리 만들기까지 그래픽스 개념 20가지를 끄고 켜 보는 실험실 창</td>
-<td width="33%" valign="top"><img src="Docs/Readme/stage-meadow.webp" alt="번외 화면 · 코드로 그린 초원의 흙길 위에 선 Luna, 뒤로 망루와 오두막, 먼 산"><br><b>번외 · 코드로 그린 초원</b><br><sub>2026.12.07 · 커밋 7개</sub><br>웹에서 코드로만 그린 초원을 D3D12로 옮긴 배경과, 먼 산까지 그리는 깊이 범위 나누기</td>
+<td width="33%" valign="top"><img src="Docs/Readme/stage-meadow.webp" alt="번외 화면 · 코드로 그린 초원의 흙길 위에 선 Luna, 뒤로 망루와 오두막, 먼 산"><br><b>번외 · 코드로 그린 초원</b><br><sub>2026.12.07 · 커밋 8개</sub><br>웹에서 코드로만 그린 초원을 D3D12로 옮긴 배경과, 먼 산까지 그리는 깊이 범위 나누기</td>
+<td width="33%" valign="top"><img src="Docs/Readme/stage-water.webp" alt="번외 화면 · 징검다리 돌 사이로 흐르는 여울의 물과 돌 뒤의 흰 거품"><br><b>번외 · 여울의 얕은 물</b><br><sub>2026.12.26 · 커밋 4개</sub><br>여울의 물을 입자로 나눠 GPU에서 흘리고, 칸으로 이웃을 찾아 모든 쌍을 견주는 것보다 10배 빠르게</td>
 </tr>
 </table>
 
@@ -50,17 +52,18 @@ C++와 DirectX 12로 만든 툰 렌더링 엔진입니다. 판도라 IP 게임(P
 
 ```mermaid
 flowchart LR
-    V["보이는 물체 고르기<br/>SceneVisibility"] --> S["그림자 맵<br/>ShadowPass"]
+    W["물 시뮬레이션<br/>FluidSimulation"] --> V["보이는 물체 고르기<br/>SceneVisibility"]
+    V --> S["그림자 맵<br/>ShadowPass"]
     S --> F["먼 초원과 하늘<br/>MeadowRenderer"]
     F --> T["2단 명암<br/>ToonPass"]
     T --> O["외곽선<br/>OutlinePass"]
-    O --> N["가까운 초원<br/>MeadowRenderer"]
+    O --> N["가까운 초원과 물<br/>MeadowRenderer"]
     N --> R["MSAA 4배 평균<br/>SceneTarget"]
     R --> E["에디터와 도감<br/>ImGuiLayer"]
     E --> P["화면에 표시<br/>D3D12SwapChain"]
 ```
 
-`D3D12Context::RenderFrame`이 한 프레임을 이 순서로 기록합니다. 그림자 패스는 화면 밖에 있어도 빛의 시야에 든 물체를 그리고, 화면 패스는 카메라에 보이는 물체만 그립니다. 물체를 먼저 그려 두기 때문에 안쪽에 가려진 외곽선은 깊이 비교에서 지워집니다. 초원은 엔진의 Far 평면 너머를 먼저 그리고 깊이를 지운 뒤, 장면 다음에 가까운 부분을 장면과 같은 깊이 범위로 그려 캐릭터와 풀이 서로 가립니다([코드로 그린 초원 배경](#코드로-그린-초원-배경)).
+`D3D12Context::RenderFrame`이 한 프레임을 이 순서로 기록합니다. 그림자 패스는 화면 밖에 있어도 빛의 시야에 든 물체를 그리고, 화면 패스는 카메라에 보이는 물체만 그립니다. 물체를 먼저 그려 두기 때문에 안쪽에 가려진 외곽선은 깊이 비교에서 지워집니다. 초원은 엔진의 Far 평면 너머를 먼저 그리고 깊이를 지운 뒤, 장면 다음에 가까운 부분을 장면과 같은 깊이 범위로 그려 캐릭터와 풀이 서로 가립니다([코드로 그린 초원 배경](#코드로-그린-초원-배경)). 여울의 물은 장면을 그리기 전에 Compute Shader로 몇 걸음 옮기고, 수면은 가까운 초원의 물 다음에 그립니다([여울의 얕은 물 시뮬레이션](#여울의-얕은-물-시뮬레이션)).
 
 ### 2단 명암과 림라이트
 
@@ -130,7 +133,7 @@ Style 패널에서 그늘색, 경계, 림라이트, 외곽선 값을 고치면 �
 
 <sub>실험실 창에서 Depth Test 옆의 물음표를 누르면 열리는 도감 페이지입니다.</sub>
 
-아래 막대의 `Lab`을 누르면 오른쪽에 실험실 창이 열립니다. 그래픽스 개념 22가지를 이 엔진의 장면에서 하나씩 끄고 켜 보는 창입니다. 스위치마다 클래스 하나와 도감 카드가 있고, 스위치 옆의 `?`는 그 개념의 질문과 답, 스위치 값이 거쳐 가는 클래스를 차례로 보여 줍니다.
+아래 막대의 `Lab`을 누르면 오른쪽에 실험실 창이 열립니다. 그래픽스 개념 26가지를 이 엔진의 장면에서 하나씩 끄고 켜 보는 창입니다. 스위치마다 클래스 하나와 도감 카드가 있고, 스위치 옆의 `?`는 그 개념의 질문과 답, 스위치 값이 거쳐 가는 클래스를 차례로 보여 줍니다.
 
 <table>
 <tr>
@@ -169,8 +172,12 @@ Style 패널에서 그늘색, 경계, 림라이트, 외곽선 값을 고치면 �
 | Blending | Glass panes · Sort back to front · Write depth | 반투명 물체는 왜 정렬해서 그리나요? |
 | Background | Meadow background | 풀 수십만 포기가 있는 넓은 배경을 실시간으로 어떻게 그리나요? |
 | | Split depth range | Near와 Far 평면은 깊이 정밀도에 어떤 영향을 주나요? 아주 먼 배경은 어떻게 그리나요? |
+| Simulation | Shallow water · Ford · Flow rate | SPH(입자 유체)는 어떻게 움직이나요? 얕은 물에서는 무엇이 다른가요? |
+| | Neighbors: Grid · All pairs | 입자 시뮬레이션에서 이웃은 어떻게 빨리 찾나요? GPU에서는 어떻게 정렬하나요? |
+| | Show: Surface · Particles | 입자 유체의 표면은 어떻게 그리나요? |
+| | Wall test | 물리 시뮬레이션이 맞게 돌아가는지 어떻게 확인하나요? |
 
-큐브 16,384개를 큐브마다 따로 그리면 한 프레임의 그리기 명령이 16,419개이고, 큐브 밭을 기록하는 데 CPU 0.62 ms, 그리는 데 GPU 0.61 ms가 들었습니다. 인스턴싱하면 명령이 36개로 줄고 GPU 시간도 0.11 ms였습니다. GPU 시간은 Timestamp Query로 그림자, 먼 초원, 장면, 가까운 초원, 실험실 물체, 합치기, UI 사이마다 시각을 찍어 잽니다. 같은 장면에서 픽셀마다 쓸모없는 계산을 더하는 Pixel Cost를 64로 올리면 GPU 프레임이 0.3 ms 안팎에서 4.43 ms로 늘어납니다. 이 문단의 시간은 초원 배경을 넣기 전에 잰 값입니다.
+큐브 16,384개를 큐브마다 따로 그리면 한 프레임의 그리기 명령이 16,419개이고, 큐브 밭을 기록하는 데 CPU 0.62 ms, 그리는 데 GPU 0.61 ms가 들었습니다. 인스턴싱하면 명령이 36개로 줄고 GPU 시간도 0.11 ms였습니다. GPU 시간은 Timestamp Query로 물 시뮬레이션, 그림자, 먼 초원, 장면, 가까운 초원, 실험실 물체, 합치기, UI 사이마다 시각을 찍어 잽니다. 같은 장면에서 픽셀마다 쓸모없는 계산을 더하는 Pixel Cost를 64로 올리면 GPU 프레임이 0.3 ms 안팎에서 4.43 ms로 늘어납니다. 이 문단의 시간은 초원 배경을 넣기 전에 잰 값입니다.
 
 설정을 바꿔도 바로 그릴 수 있게, PSO는 셰이더 이름, 지울 면, 표본 수, 깊이, 섞기, 형식을 열쇠로 `PipelineCache`에 모아 둡니다. 처음 쓰는 설정은 그 자리에서 만드는데, 큐브 밭의 첫 PSO는 셰이더 컴파일을 합쳐 40 ms가 걸렸고 실험실 설정의 조합 322개를 미리 만드는 데는 68 ms가 걸렸습니다. 표본 수나 그림자 맵 크기처럼 GPU Resource를 다시 만들어야 하는 값은 GPU가 쉬기를 기다린 뒤 바꿉니다(`D3D12Context::ApplyLabChanges`). 텍스처는 형식을 정하지 않은(TYPELESS) Resource 하나에 sRGB로 읽는 SRV와 저장된 값 그대로 읽는 SRV를 함께 두고, 밉맵은 불러올 때 CPU에서 만듭니다.
 
@@ -194,6 +201,31 @@ Style 패널에서 그늘색, 경계, 림라이트, 외곽선 값을 고치면 �
 엔진의 기본 깊이 범위는 0.1\~100m입니다. 원근 투영의 깊이는 near 근처에 정밀도가 몰려, far만 늘리면 2km 떨어진 산에서 깊이 한 칸이 약 2.4m가 됩니다(D32_FLOAT). 그래서 같은 Projection에서 깊이 범위만 90m\~8km로 바꾼 먼 패스로 산과 하늘을 먼저 그리고, 깊이를 지운 뒤 장면과 가까운 초원을 엔진의 범위로 그립니다(`MeadowRenderer`). 먼 패스에서는 2km의 깊이 한 칸이 약 3mm입니다. 두 범위가 겹치는 90\~100m에는 틈이 생기지 않고, 반투명한 물만 먼 패스에서 버려 두 번 섞이지 않게 합니다. 하늘은 깊이 1.0에 그려 아무것도 그리지 않은 곳만 칠합니다.
 
 Luna와 큐브, 구를 놓은 장면을 1280×720, MSAA 4배로 그리면 GPU 프레임 3.62 ms 가운데 먼 초원이 1.69 ms, 가까운 초원이 1.02 ms, 두 그림자 맵이 0.33 ms였습니다(그리기 명령 57개, 삼각형 397만 개).
+
+## 여울의 얕은 물 시뮬레이션
+
+![징검다리 돌 사이로 물이 흘러내리고, 돌 뒤에 흰 거품이 이는 여울의 움직이는 그림](Docs/Readme/water-flow.webp)
+
+<sub>엔진 화면을 0.1초마다 찍어 이은 움직이는 그림입니다.</sub>
+
+초원의 흙길이 강을 건너는 여울에서, 강을 따라 16m, 가로 10m 구간의 물을 GPU에서 움직입니다. 물을 같은 부피(1.57L)의 입자 18,835개로 나누고, 입자 하나를 물기둥으로 보는 얕은 물 방정식을 SPH(Smoothed Particle Hydrodynamics)로 풉니다. 이웃 입자의 부피를 커널(Wendland C2, 반지름 0.25m)로 더하면 그 자리의 깊이가 되고, 깊이가 다른 만큼 압력이 깊은 곳에서 얕은 곳으로 밉니다. 실험실의 Simulation 묶음에서 끄고 켭니다.
+
+<table>
+<tr>
+<td width="33%" valign="top"><img src="Docs/Readme/water-surface.webp" alt="위에서 본 여울. 징검다리 돌 사이로 물이 지나고 돌 아래쪽에 거품이 보입니다"><br><sub>Surface · 입자에서 구한 수면 격자를 툰 셰이딩으로 칠합니다</sub></td>
+<td width="33%" valign="top"><img src="Docs/Readme/water-particles.webp" alt="같은 여울을 입자로 그린 화면. 파란 점이 구간을 채우고 돌 옆의 입자가 노랗습니다"><br><sub>Particles · 물을 나눈 입자입니다. 빠를수록 희고, 거품이 인 입자는 노랗습니다</sub></td>
+<td width="33%" valign="top"><img src="Docs/Readme/water-wall.webp" alt="초원에 놓인 곧은 수로. 오른쪽 벽 앞의 물이 한 단 높습니다"><br><sub>Wall test · 벽에 부딪힌 물이 한 단 높아져 상류로 되돌아갑니다</sub></td>
+</tr>
+</table>
+
+- 바닥은 초원의 땅 Mesh와 같은 삼각형으로 높이를 구하고 징검다리 돌의 윗면을 얹어, 물가가 화면의 땅과 맞닿습니다(`FluidBed`). 처음 입자는 깊이만큼 오차 확산으로 놓습니다(`FluidSeeder`).
+- 구간의 양 끝은 이어 붙여 하류로 빠진 물이 상류로 다시 들어옵니다. 양 끝의 1.5m 띠만 실험실의 Flow rate(기본 0.6 m³/s)에 맞춰 흐름 쪽으로 끌어당깁니다.
+- 1/120초 걸음을 한 Frame에 4번까지 갑니다. 걸음마다 입자를 0.25m 칸의 순서로 늘어세우고(InterlockedAdd로 세기 → Prefix Sum → 옮기기), 주변 3×3칸의 입자만 이웃으로 봅니다(`FluidSimulation`, `Fluid.hlsl`).
+- 수면은 0.125m 격자(129×81점)의 점마다 주변 입자를 모아 깊이, 흐름, 거품을 구하고, 가까운 초원 패스가 Height Field로 이어 그립니다. 깊이와 빛, 하늘의 반사를 몇 단계 색으로 끊고, 흐름을 따라 떠내려가는 노이즈로 물결 줄과 거품 무늬를 움직입니다. 거품은 빠르고 얕은 곳(Froude 수), 물이 돌을 타고 오르는 곳, 소용돌이가 이는 곳에 생깁니다.
+
+입자 18,835개의 모든 쌍을 견주면 한 걸음에 3억 5천만 번입니다. 칸으로 찾으면 반지름 안의 이웃이 평균 62개이고, 한 걸음에 0.39\~0.49 ms가 걸렸습니다. 모든 쌍을 Group Shared Memory에 256개씩 올려 견주는 All pairs는 4.36\~4.76 ms로 약 10배였습니다. 여울 앞에서 1280×720, MSAA 4배로 그리면 GPU 프레임 2.37 ms 가운데 물 시뮬레이션이 0.49 ms, 가까운 초원과 물이 1.35 ms였습니다(Radeon RX 7600).
+
+계산이 맞는지는 답을 식으로 아는 장면으로 확인합니다. 벽 시험은 길이 24m의 수로에서 깊이 0.46m의 물을 2m/s로 벽에 부딪히게 합니다. 멈춘 물은 한 단(Bore) 높아져 상류로 되돌아가고, 단 앞뒤로 질량과 운동량이 보존된다는 두 식을 풀면 벽 앞 깊이는 0.9639m입니다. 2.5초에 벽 앞 0.5\~2m의 깊이를 재면 0.9641m로 0.02% 차이였습니다. Debug 빌드에서 D3D12 디버그 레이어를 켜고 모든 스위치를 바꿔 봐도 경고나 오류는 나오지 않았습니다.
 
 ## 물음표에서 클래스 카드까지
 
@@ -225,9 +257,11 @@ flowchart LR
     ctx --> renderer["SceneRenderer<br/>장면 그리기"]
     ctx --> imgui["ImGuiLayer<br/>편집기 그리기"]
     ctx --> editor["SceneEditor<br/>편집기"]
-    ctx --> lab["GraphicsLab<br/>실험실 스위치 21개"]
+    ctx --> lab["GraphicsLab<br/>실험실 스위치 22개"]
     ctx --> meadow["MeadowRenderer<br/>코드로 그린 초원"]
     meadow --> meadowParts["MeadowWorld · MeadowResources<br/>MeadowPipelines · Meadow.hlsl"]
+    ctx --> fluid["FluidSimulation<br/>여울의 얕은 물"]
+    fluid --> fluidParts["FluidSceneBuilder · FluidBed · FluidSeeder<br/>FluidPipelines · Fluid.hlsl"]
     renderer --> frame["SceneVisibility · SceneConstants<br/>ShadowCamera · ShadowMap"]
     renderer --> passes["ShadowPass · ToonPass · OutlinePass<br/>CubeFieldPass · GlassPass"]
     renderer --> cache["PipelineCache<br/>설정마다 PSO"]
@@ -237,7 +271,7 @@ flowchart LR
 ```
 
 <details>
-<summary>묶음 30개와 카드 141장 전체 보기</summary>
+<summary>묶음 32개와 카드 150장 전체 보기</summary>
 
 | 묶음 | 카드 |
 |---|---|
@@ -268,9 +302,11 @@ flowchart LR
 | 실험실: 셰이딩과 텍스처 | `LightingModelSwitch` · `OutlineNormalSwitch` · `DebugViewSwitch` · `MipmapSwitch` · `TextureFilterSwitch` · `SrgbSwitch` |
 | 실험실: 성능과 섞기 | `InstancingSwitch` · `OverdrawSwitch` · `GpuTimingSwitch` · `PsoWarmupSwitch` · `TransparencySwitch` |
 | 실험실: 배경 | `MeadowSwitch` |
+| 실험실: 시뮬레이션 | `FluidSwitch` |
 | 초원 만들기 | `MeadowRandom` · `MeadowNoise` · `MeadowLayout` · `MeadowTerrain` · `MeadowShapes` · `MeadowMeshBuilder` · `MeadowPlants` · `MeadowLeafList` · `MeadowBuildings` · `MeadowWorld` |
 | 초원 그리기 | `MeadowSpace` · `MeadowSunlight` · `MeadowSunCamera` · `MeadowResources` · `MeadowPipelines` · `MeadowRenderer` · `Meadow.hlsl` |
-| 값만 담는 파일 | `D3D12Config` · `RenderPassContext` · `ModelData` · `MaterialStyle` · `SceneData` · `EngineGuideData` · `LabValues` |
+| 얕은 물 시뮬레이션 | `FluidSection` · `FluidBed` · `FluidSeeder` · `FluidSceneBuilder` · `FluidSimulation` · `FluidPipelines` · `Fluid.hlsl` |
+| 값만 담는 파일 | `D3D12Config` · `RenderPassContext` · `ModelData` · `MaterialStyle` · `SceneData` · `EngineGuideData` · `LabValues` · `FluidParticle` |
 
 </details>
 
@@ -280,7 +316,7 @@ flowchart LR
 
 1. Windows 10/11 x64와 DirectX 12를 지원하는 GPU, Visual Studio 2022(「C++를 사용한 데스크톱 개발」, v143 도구 집합, Windows SDK)가 필요합니다.
 2. `DirectX12_Study.sln`을 열고 `x64`의 `Debug` 또는 `Release`로 빌드한 뒤 실행합니다. 프로젝트 이름(DirectX12_Study)은 공부용으로 시작할 때의 이름입니다.
-3. 엔진은 `Shader.hlsl`, `Meadow.hlsl`과 `Assets/`를 현재 폴더에서 읽습니다. Visual Studio에서 실행하면 프로젝트 폴더가 현재 폴더가 됩니다. exe를 직접 실행할 때는 저장소 맨 위 폴더에서 실행합니다.
+3. 엔진은 `Shader.hlsl`, `Meadow.hlsl`, `Fluid.hlsl`과 `Assets/`를 현재 폴더에서 읽습니다. Visual Studio에서 실행하면 프로젝트 폴더가 현재 폴더가 됩니다. exe를 직접 실행할 때는 저장소 맨 위 폴더에서 실행합니다.
 4. 처음에는 물체가 없고 뒤에 초원만 보입니다. 왼쪽 Create 패널에서 Cube, Sphere, Plane을 만들거나, `Assets/Models` 아래의 glTF(예: TestCube)를 골라 Add로 놓습니다. Save Scene과 Load Scene은 `Scenes/Scene.json`을 씁니다.
 
 Luna 모델은 저장소에 넣지 않았습니다(`.gitignore`). 원본 블렌드 파일이 있을 때 [`Tools/Blender/export_luna.py`](Tools/Blender/export_luna.py)로 `Assets/Models/Luna`에 T 포즈 glTF를 내보냅니다.
@@ -308,6 +344,7 @@ Assets/Models/TestCube/              시험용 glTF
 Assets/Textures/LabChecker.png       실험실의 체크무늬 바닥 그림
 Shader.hlsl                          화면, 외곽선, 그림자 셰이더
 Meadow.hlsl                          코드로 그린 초원 셰이더
+Fluid.hlsl                           여울의 얕은 물 Compute Shader
 Tools/Blender/                       Luna 내보내기, 관문 1 비교 렌더, 시험 큐브 만들기
 Tools/Guide/check_guide.py           도감이 코드와 git 기록에 맞는지 검사
 Tools/Unity/PandoraStyleImporter.cs  그림체 파일을 Unity 재질에 넣기
