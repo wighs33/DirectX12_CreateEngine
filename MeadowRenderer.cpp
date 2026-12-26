@@ -44,6 +44,9 @@ namespace
     // 깃발은 깃대 끝에서 6cm 옆에 달려 0.4라디안 돌아 있습니다.
     constexpr float FlagOffset = 0.06f;
     constexpr float FlagYaw = 0.4f;
+
+    // 입자 보기에서 점 하나의 반지름(m)입니다.
+    constexpr float FluidParticleRadius = 0.035f;
 }
 
 bool MeadowRenderer::Initialize(
@@ -59,6 +62,7 @@ bool MeadowRenderer::Initialize(
     space_ = MeadowSpace(static_cast<float>(
         MeadowTerrain::GetHeight(MeadowLayout::Stage.x, MeadowLayout::Stage.z)));
     flagPosition_ = XMFLOAT3(world.flagPole.x + FlagOffset, world.flagPole.y, world.flagPole.z);
+    steppingStones_ = world.steppingStones;
 
     const bool isReady =
         resources_.Initialize(device, commandContext, textureHeap, world) &&
@@ -82,6 +86,7 @@ void MeadowRenderer::BeginFrame(UINT frameIndex, const MeadowFrameInput& input)
     renderTargetFormat_ = input.renderTargetFormat;
     engineShadowSlot_ = input.engineShadowSlot;
     isDepthSplit_ = input.isDepthSplit;
+    fluid_ = input.fluid;
 
     const Camera& camera = *input.camera;
     const XMMATRIX view = camera.GetViewMatrix();
@@ -137,6 +142,10 @@ void MeadowRenderer::BeginFrame(UINT frameIndex, const MeadowFrameInput& input)
     shared.horizonColor = sunlight.horizonColor;
     shared.engineShadowFilter = input.engineShadowFilter != 0 ? 1.0f : 0.0f;
     shared.wind = Wind;
+    shared.fluidFrame = XMFLOAT4(fluid_.center.x, fluid_.center.y, fluid_.axis.x, fluid_.axis.y);
+    shared.fluidHalfSize = fluid_.isVisible && fluid_.hidesMeadowWater
+        ? XMFLOAT2(fluid_.domainSize.x * 0.5f, fluid_.domainSize.y * 0.5f)
+        : XMFLOAT2(0.0f, 0.0f);
 
     // 가까운 패스는 엔진의 Projection을 그대로 써서 엔진의 깊이와 견줄 수 있습니다.
     WritePass(
@@ -223,6 +232,7 @@ void MeadowRenderer::RenderFar(
     // 하늘은 불투명한 것을 다 그린 뒤 빈 곳만 칠하고, 반투명한 물은 맨 나중에 섞습니다.
     DrawGenerated(commandList, MeadowPipeline::Sky, 3, MeadowInstanceId::Count, 1, statistics);
     DrawGenerated(commandList, MeadowPipeline::Water, QuadVertexCount, MeadowInstanceId::Count, 1, statistics);
+    DrawFluid(commandList, statistics);
 }
 
 void MeadowRenderer::RenderNear(
@@ -239,11 +249,22 @@ void MeadowRenderer::RenderNear(
         DrawGenerated(commandList, MeadowPipeline::Sky, 3, MeadowInstanceId::Count, 1, statistics);
     }
     DrawGenerated(commandList, MeadowPipeline::Water, QuadVertexCount, MeadowInstanceId::Count, 1, statistics);
+    DrawFluid(commandList, statistics);
 }
 
 float MeadowRenderer::GetBuildMilliseconds() const
 {
     return buildMilliseconds_;
+}
+
+const std::vector<MeadowRockDescription>& MeadowRenderer::GetSteppingStones() const
+{
+    return steppingStones_;
+}
+
+const MeadowSpace& MeadowRenderer::GetSpace() const
+{
+    return space_;
 }
 
 void MeadowRenderer::BindPass(
@@ -433,6 +454,67 @@ bool MeadowRenderer::SetPipeline(ID3D12GraphicsCommandList* commandList, MeadowP
     }
     commandList->SetPipelineState(pipelineState);
     return true;
+}
+
+void MeadowRenderer::DrawFluid(ID3D12GraphicsCommandList* commandList, RenderStatistics& statistics)
+{
+    if (!fluid_.isVisible)
+    {
+        return;
+    }
+
+    if (fluid_.isParticleView)
+    {
+        if (fluid_.particleCount == 0 || !SetPipeline(commandList, MeadowPipeline::FluidParticles))
+        {
+            return;
+        }
+        // 값 : 점의 반지름, 그릴 때 더하는 높이.
+        const float values[MeadowPipelines::DrawValueCount] =
+        {
+            FluidParticleRadius, fluid_.drawHeight, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f
+        };
+        commandList->SetGraphicsRoot32BitConstants(
+            static_cast<UINT>(MeadowRootParameter::Draw),
+            MeadowPipelines::DrawValueCount,
+            values,
+            0);
+        commandList->SetGraphicsRootShaderResourceView(
+            static_cast<UINT>(MeadowRootParameter::FluidParticles),
+            fluid_.particles);
+        commandList->DrawInstanced(QuadVertexCount, fluid_.particleCount, 0, 0);
+        statistics.AddDraw(2 * fluid_.particleCount);
+        return;
+    }
+
+    if (fluid_.surfaceColumns < 2 || fluid_.surfaceRows < 2 ||
+        !SetPipeline(commandList, MeadowPipeline::FluidSurface))
+    {
+        return;
+    }
+    // 값 : 격자의 열 수, 줄 수, 간격, 양 끝을 섞는 너비 / 구간 좌표의 시작(u, v), 그릴 때 더하는 높이, 구간의 u 길이.
+    const float values[MeadowPipelines::DrawValueCount] =
+    {
+        static_cast<float>(fluid_.surfaceColumns),
+        static_cast<float>(fluid_.surfaceRows),
+        fluid_.surfaceSpacing,
+        fluid_.edgeFade,
+        fluid_.domainMin.x,
+        fluid_.domainMin.y,
+        fluid_.drawHeight,
+        fluid_.domainSize.x
+    };
+    commandList->SetGraphicsRoot32BitConstants(
+        static_cast<UINT>(MeadowRootParameter::Draw),
+        MeadowPipelines::DrawValueCount,
+        values,
+        0);
+    commandList->SetGraphicsRootShaderResourceView(
+        static_cast<UINT>(MeadowRootParameter::FluidSurface),
+        fluid_.surfacePoints);
+    const UINT quadCount = (fluid_.surfaceColumns - 1) * (fluid_.surfaceRows - 1);
+    commandList->DrawInstanced(QuadVertexCount * quadCount, 1, 0, 0);
+    statistics.AddDraw(2 * quadCount);
 }
 
 void MeadowRenderer::WritePass(

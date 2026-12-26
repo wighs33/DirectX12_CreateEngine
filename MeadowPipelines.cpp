@@ -118,6 +118,19 @@ MeadowPipelines::Description MeadowPipelines::Describe(MeadowPipeline pipeline)
         description.alphaBlend = true;
         description.depthWrite = false;
         break;
+    case MeadowPipeline::FluidSurface:
+        // 수면은 넓은 물처럼 반투명하게 섞고 깊이를 남기지 않습니다.
+        description.vertexShader = "VSFluidSurface";
+        description.pixelShader = "PSFluidSurface";
+        description.cullMode = D3D12_CULL_MODE_NONE;
+        description.alphaBlend = true;
+        description.depthWrite = false;
+        break;
+    case MeadowPipeline::FluidParticles:
+        description.vertexShader = "VSFluidParticle";
+        description.pixelShader = "PSFluidParticle";
+        description.cullMode = D3D12_CULL_MODE_NONE;
+        break;
     case MeadowPipeline::ShadowMesh:
         description.vertexShader = "VSMeadowMesh";
         description.isShadow = true;
@@ -175,6 +188,17 @@ bool MeadowPipelines::CreateRootSignature(ID3D12Device* device)
     instances.ParameterType = D3D12_ROOT_PARAMETER_TYPE_SRV;
     instances.Descriptor.ShaderRegister = 1;
     instances.ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
+
+    // 물 시뮬레이션의 Buffer도 Descriptor 없이 GPU 주소를 바로 넘깁니다.
+    D3D12_ROOT_PARAMETER& fluidSurface = parameters[static_cast<UINT>(MeadowRootParameter::FluidSurface)];
+    fluidSurface.ParameterType = D3D12_ROOT_PARAMETER_TYPE_SRV;
+    fluidSurface.Descriptor.ShaderRegister = 7;
+    fluidSurface.ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
+
+    D3D12_ROOT_PARAMETER& fluidParticles = parameters[static_cast<UINT>(MeadowRootParameter::FluidParticles)];
+    fluidParticles.ParameterType = D3D12_ROOT_PARAMETER_TYPE_SRV;
+    fluidParticles.Descriptor.ShaderRegister = 8;
+    fluidParticles.ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
 
     for (UINT index = 0; index < _countof(ranges); ++index)
     {

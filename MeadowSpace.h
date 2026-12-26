@@ -16,6 +16,7 @@ public:
     explicit MeadowSpace(float stageHeight = 0.0f);
 
     DirectX::XMFLOAT3 ToMeadowPosition(const DirectX::XMFLOAT3& enginePosition) const;
+    DirectX::XMFLOAT3 ToEnginePosition(const DirectX::XMFLOAT3& meadowPosition) const;
     // 방향은 옮기지 않고 z만 뒤집습니다.
     static DirectX::XMFLOAT3 ToMeadowDirection(const DirectX::XMFLOAT3& engineDirection);
 

@@ -4,6 +4,7 @@
 #include "D3D12CommandContext.h"
 #include "D3D12DeviceResources.h"
 #include "D3D12SwapChain.h"
+#include "FluidSimulation.h"
 #include "GpuTimer.h"
 #include "GraphicsLab.h"
 #include "ImGuiLayer.h"
@@ -51,6 +52,13 @@ private:
     // 초원이 이번 Frame에 읽을 카메라와 빛, 엔진의 그림자 맵을 모읍니다.
     MeadowFrameInput CreateMeadowInput(const LabRenderState& lab) const;
 
+    // 초원은 Overdraw 보기와 디버그 보기에서는 그리지 않습니다. 물은 초원을 그릴 때만 흐릅니다.
+    bool IsMeadowVisible(const LabRenderState& lab) const;
+    bool IsFluidActive(const LabRenderState& lab) const;
+
+    // 카메라를 물 구간을 비스듬히 내려다보는 자리로 옮깁니다. isWide이면 구간 전체가 보이게 높이 올립니다.
+    void MoveCameraToFluid(bool isWide);
+
     // Camera는 Scene을 바라보는 View Matrix만 제공하며 GameObject와 별도로 유지합니다.
     Camera camera_;
 
@@ -67,6 +75,9 @@ private:
     SceneRenderer sceneRenderer_;
     // 장면 뒤에 그리는 코드로 그린 초원입니다.
     MeadowRenderer meadowRenderer_;
+    // 초원의 여울에 흐르는 물입니다. 만들지 못하면 끈 채로 둡니다.
+    FluidSimulation fluidSimulation_;
+    bool isFluidReady_ = false;
     RenderStatistics statistics_;
 
     // 그래픽스 개념을 켜고 끄는 실험실의 값과, 렌더러가 재어 실험실 창에 돌려주는 값입니다.

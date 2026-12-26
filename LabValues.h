@@ -49,6 +49,15 @@ struct LabRenderState
     // 코드로 그린 초원 배경과, 엔진의 Far 평면 너머를 깊이 범위를 따로 잡아 그리는지입니다.
     bool showMeadow = true;
     bool meadowDepthSplit = true;
+    // 여울의 물을 얕은 물 입자로 흘리는지, 어느 장면(0 여울, 1 벽 시험)인지입니다.
+    bool showFluid = true;
+    UINT fluidScene = 0;
+    // 켜면 칸 없이 모든 입자 쌍을 견주어 이웃을 찾습니다.
+    bool fluidAllPairs = false;
+    // 켜면 수면 대신 입자를 점으로 그립니다.
+    bool fluidParticleView = false;
+    // 여울을 지나는 물의 양(m³/s)입니다.
+    float fluidFlowRate = 0.6f;
 
     // 장면을 그릴 RTV의 형식입니다. PSO도 같은 형식으로 만들어야 합니다.
     DXGI_FORMAT GetSceneTargetFormat() const
@@ -87,6 +96,11 @@ struct LabRequests
 {
     bool clearPipelines = false;
     bool prebuildPipelines = false;
+    // 물을 처음 자리로 되돌립니다.
+    bool resetFluid = false;
+    // 카메라를 물 구간 가까이로, 또는 구간 전체가 보이는 높은 자리로 옮깁니다.
+    bool moveCameraToFluid = false;
+    bool moveCameraOverFluid = false;
 };
 
 // GPU가 구간 하나에 쓴 시간입니다.
@@ -94,6 +108,30 @@ struct GpuTimeSection
 {
     const char* name = "";
     float milliseconds = 0.0f;
+};
+
+// 물 시뮬레이션이 재어 실험실 창에 보여 줄 값입니다. GPU가 두 Frame 전에 옮긴 입자로 셉니다.
+struct FluidReadings
+{
+    std::uint32_t particleCount = 0;
+    // GPU 시간을 잰 Frame에 간 걸음 수와, 처음 채운 뒤 흐른 시뮬레이션 시간(초)입니다.
+    std::uint32_t substeps = 0;
+    float seconds = 0.0f;
+    // 입자 하나가 맡은 물(L)과 모든 물(m³)입니다.
+    float particleLiters = 0.0f;
+    float waterVolume = 0.0f;
+    float meanNeighbors = 0.0f;
+    float maxNeighbors = 0.0f;
+    float maxSpeed = 0.0f;
+    // 벽 시험 : 벽 앞에서 잰 깊이와 이론 깊이, 정해진 때에 잰 깊이, 시간에 따른 깊이입니다.
+    bool isWallTest = false;
+    float wallDepth = 0.0f;
+    float wallTheory = 0.0f;
+    bool isWallChecked = false;
+    float wallDepthAtCheck = 0.0f;
+    float wallCheckSeconds = 0.0f;
+    std::vector<float> wallHistory;
+    float wallHistorySeconds = 0.0f;
 };
 
 // 렌더러가 재어 실험실 창에 보여 줄 값입니다. 지난 Frame의 것입니다.
@@ -115,4 +153,5 @@ struct LabReadings
 
     // 시작할 때 초원을 CPU에서 만들고 GPU에 올리는 데 걸린 시간입니다.
     float meadowBuildMilliseconds = 0.0f;
+    FluidReadings fluid;
 };

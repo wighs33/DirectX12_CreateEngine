@@ -31,7 +31,8 @@ float MeadowWorld::Generate()
         MeadowPlants::AddPine(pine.x, pine.z, pine.scale, index++, trunkBuilder, leafList);
     }
     MeadowPlants::AddDistantForest(leafList, 1700);
-    MeadowPlants::AddRocks(rockBuilder);
+    steppingStones.clear();
+    MeadowPlants::AddRocks(rockBuilder, steppingStones);
     trunks = trunkBuilder.GetMesh();
     rocks = rockBuilder.GetMesh();
 

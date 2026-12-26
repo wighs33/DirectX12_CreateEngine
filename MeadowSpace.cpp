@@ -18,6 +18,14 @@ DirectX::XMFLOAT3 MeadowSpace::ToMeadowPosition(const DirectX::XMFLOAT3& engineP
         origin_.z - enginePosition.z);
 }
 
+DirectX::XMFLOAT3 MeadowSpace::ToEnginePosition(const DirectX::XMFLOAT3& meadowPosition) const
+{
+    return DirectX::XMFLOAT3(
+        meadowPosition.x - origin_.x,
+        meadowPosition.y - origin_.y,
+        origin_.z - meadowPosition.z);
+}
+
 DirectX::XMFLOAT3 MeadowSpace::ToMeadowDirection(const DirectX::XMFLOAT3& engineDirection)
 {
     return DirectX::XMFLOAT3(engineDirection.x, engineDirection.y, -engineDirection.z);

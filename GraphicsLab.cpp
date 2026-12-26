@@ -5,6 +5,7 @@
 #include "DepthTestSwitch.h"
 #include "EditorLayout.h"
 #include "FaceCullSwitch.h"
+#include "FluidSwitch.h"
 #include "FrustumCullSwitch.h"
 #include "GpuTimingSwitch.h"
 #include "GuideHelpButton.h"
@@ -186,5 +187,9 @@ void GraphicsLab::DrawSwitches(
     if (ImGui::CollapsingHeader("Background"))
     {
         MeadowSwitch::Draw(renderState_, readings, guideWindow);
+    }
+    if (ImGui::CollapsingHeader("Simulation"))
+    {
+        FluidSwitch::Draw(renderState_, requests_, readings, guideWindow);
     }
 }

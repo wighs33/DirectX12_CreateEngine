@@ -21,6 +21,9 @@ enum class MeadowPipeline
     Flag,
     Sky,
     Water,
+    // 물 시뮬레이션이 채운 수면 격자와, 그 입자를 점으로 그린 것입니다.
+    FluidSurface,
+    FluidParticles,
     ShadowMesh,
     ShadowLeaf,
     ShadowBrick,
@@ -45,6 +48,9 @@ enum class MeadowRootParameter : UINT
     // t5 : 해에서 본 깊이, t6 : 엔진의 빛에서 본 깊이.
     SunShadowMap,
     EngineShadowMap,
+    // t7 : 물 시뮬레이션의 수면 격자, t8 : 그 입자(Structured Buffer).
+    FluidSurface,
+    FluidParticles,
     Count
 };
 

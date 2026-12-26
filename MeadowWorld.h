@@ -38,6 +38,8 @@ public:
     // 줄기와 가지입니다.
     MeadowMesh trunks;
     MeadowMesh rocks;
+    // 여울을 건너는 징검다리 돌입니다. 물 시뮬레이션이 같은 돌을 피해 흐릅니다.
+    std::vector<MeadowRockDescription> steppingStones;
     std::vector<MeadowLeafInstance> leaves;
     // 앞쪽의 잎 덩어리 수와, 그릴 잎의 수입니다.
     std::uint32_t softLeafCount = 0;

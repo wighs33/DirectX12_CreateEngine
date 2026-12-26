@@ -170,6 +170,13 @@
     <ClCompile Include="DirectX12_Study.cpp" />
     <ClCompile Include="EngineGuide.cpp" />
     <ClCompile Include="EngineGuideWindow.cpp" />
+    <ClCompile Include="FluidBed.cpp" />
+    <ClCompile Include="FluidPipelines.cpp" />
+    <ClCompile Include="FluidScene.cpp" />
+    <ClCompile Include="FluidSection.cpp" />
+    <ClCompile Include="FluidSeeder.cpp" />
+    <ClCompile Include="FluidSimulation.cpp" />
+    <ClCompile Include="FluidSwitch.cpp" />
     <ClCompile Include="Frustum.cpp" />
     <ClCompile Include="GameObject.cpp" />
     <ClCompile Include="GuideStagePage.cpp" />
@@ -308,6 +315,14 @@
     <ClInclude Include="D3D12SwapChain.h" />
     <ClInclude Include="EngineGuide.h" />
     <ClInclude Include="EngineGuideWindow.h" />
+    <ClInclude Include="FluidBed.h" />
+    <ClInclude Include="FluidParticle.h" />
+    <ClInclude Include="FluidPipelines.h" />
+    <ClInclude Include="FluidScene.h" />
+    <ClInclude Include="FluidSection.h" />
+    <ClInclude Include="FluidSeeder.h" />
+    <ClInclude Include="FluidSimulation.h" />
+    <ClInclude Include="FluidSwitch.h" />
     <ClInclude Include="Frustum.h" />
     <ClInclude Include="GameObject.h" />
     <ClInclude Include="GuideStagePage.h" />
@@ -447,6 +462,7 @@
   <ItemGroup>
     <None Include="Assets\Guide\EngineGuide.json" />
     <None Include="Assets\Styles\PandoraStyle.json" />
+    <None Include="Fluid.hlsl" />
     <None Include="Meadow.hlsl" />
     <None Include="Shader.hlsl" />
     <None Include="ThirdParty\imgui\LICENSE.txt" />

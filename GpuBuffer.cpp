@@ -115,12 +115,27 @@ bool GpuBuffer::CreateDefault(
     return true;
 }
 
+bool GpuBuffer::CreateUnordered(
+    ID3D12Device* device,
+    UINT64 size,
+    ComPtr<ID3D12Resource>& buffer)
+{
+    return Create(
+        device,
+        D3D12_HEAP_TYPE_DEFAULT,
+        D3D12_RESOURCE_STATE_COMMON,
+        size,
+        buffer,
+        D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS);
+}
+
 bool GpuBuffer::Create(
     ID3D12Device* device,
     D3D12_HEAP_TYPE heapType,
     D3D12_RESOURCE_STATES initialState,
     UINT64 size,
-    ComPtr<ID3D12Resource>& buffer)
+    ComPtr<ID3D12Resource>& buffer,
+    D3D12_RESOURCE_FLAGS flags)
 {
     D3D12_HEAP_PROPERTIES heapProperties{};
     heapProperties.Type = heapType;
@@ -140,7 +155,7 @@ bool GpuBuffer::Create(
     resourceDescription.SampleDesc.Count = 1;
     resourceDescription.SampleDesc.Quality = 0;
     resourceDescription.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
-    resourceDescription.Flags = D3D12_RESOURCE_FLAG_NONE;
+    resourceDescription.Flags = flags;
 
     const HRESULT result = device->CreateCommittedResource(
         &heapProperties,

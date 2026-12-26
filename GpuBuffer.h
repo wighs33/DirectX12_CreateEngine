@@ -33,11 +33,18 @@ public:
         D3D12_RESOURCE_STATES finalState,
         Microsoft::WRL::ComPtr<ID3D12Resource>& buffer);
 
+    // Compute Shader가 읽고 쓰는(UAV) GPU 전용 Default Heap Buffer를 만듭니다. 처음 상태는 COMMON입니다.
+    static bool CreateUnordered(
+        ID3D12Device* device,
+        UINT64 size,
+        Microsoft::WRL::ComPtr<ID3D12Resource>& buffer);
+
 private:
     static bool Create(
         ID3D12Device* device,
         D3D12_HEAP_TYPE heapType,
         D3D12_RESOURCE_STATES initialState,
         UINT64 size,
-        Microsoft::WRL::ComPtr<ID3D12Resource>& buffer);
+        Microsoft::WRL::ComPtr<ID3D12Resource>& buffer,
+        D3D12_RESOURCE_FLAGS flags = D3D12_RESOURCE_FLAG_NONE);
 };

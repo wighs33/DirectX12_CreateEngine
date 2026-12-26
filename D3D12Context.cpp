@@ -2,6 +2,8 @@
 
 #include "GpuBarrier.h"
 
+#include <cstdio>
+
 D3D12Context::~D3D12Context()
 {
     imguiLayer_.Shutdown(commandContext_);
@@ -48,6 +50,16 @@ bool D3D12Context::Initialize(HWND window, UINT width, UINT height)
     if (!meadowRenderer_.Initialize(device, commandContext_, resourceManager_.GetTextureHeap()))
         return false;
     labReadings_.meadowBuildMilliseconds = meadowRenderer_.GetBuildMilliseconds();
+    // 물 시뮬레이션은 초원의 징검다리 돌을 받아 그 둘레로 흐릅니다. 없어도 엔진은 돌아갑니다.
+    isFluidReady_ = fluidSimulation_.Initialize(
+        device,
+        commandContext_,
+        meadowRenderer_.GetSteppingStones(),
+        lab_.GetRenderState().fluidFlowRate);
+    if (!isFluidReady_)
+    {
+        std::fprintf(stderr, "물 시뮬레이션을 만들지 못해 끈 채로 둡니다.\n");
+    }
     if (!gpuTimer_.Initialize(device, commandContext_.GetCommandQueue()))
         return false;
     if (!imguiLayer_.Initialize(device, commandContext_, window))
@@ -80,6 +92,9 @@ void D3D12Context::Update(float deltaTime)
     // 편집 화면에서 바꾼 실험실 값을 이번 Frame을 그리기 전에 카메라와 GPU Resource에 반영합니다.
     lab_.ApplyToCamera(camera_);
     ApplyLabChanges();
+
+    const LabRenderState& lab = lab_.GetRenderState();
+    fluidSimulation_.Update(deltaTime, IsFluidActive(lab), lab.fluidFlowRate);
 }
 
 bool D3D12Context::RenderFrame()
@@ -107,11 +122,23 @@ bool D3D12Context::RenderFrame()
 
     // 이 Frame 칸을 지난번에 썼을 때 잰 GPU 시간을 읽습니다. Fence로 이미 끝난 것을 확인했습니다.
     gpuTimer_.BeginFrame(frameIndex, labReadings_);
+    // 물 입자도 이 Frame 칸에 복사해 둔 것을 읽어 실험실 값을 셉니다.
+    if (isFluidReady_)
+    {
+        fluidSimulation_.ReadBack(frameIndex, labReadings_.fluid);
+    }
 
     // [4단계] 현재 Index에 대응하는 BackBuffer를 선택합니다.
     ID3D12GraphicsCommandList* const commandList = commandContext_.GetCommandList();
     ID3D12Resource* const backBuffer = swapChain_.GetBackBuffer(frameIndex);
     gpuTimer_.Mark(commandList, "Start");
+
+    // 초원이 수면을 그리기 전에 여울의 물을 몇 걸음 옮기고 수면 격자를 채웁니다.
+    if (IsFluidActive(lab))
+    {
+        fluidSimulation_.Record(commandList, frameIndex, lab.fluidAllPairs);
+    }
+    gpuTimer_.Mark(commandList, "Water sim");
 
     // [5~6단계] 그릴 물체를 고르고 모든 패스가 함께 쓰는 것을 연결합니다.
     sceneRenderer_.BeginFrame(
@@ -134,8 +161,7 @@ bool D3D12Context::RenderFrame()
 
     // 초원은 Overdraw 보기와 디버그 보기에서는 그리지 않아 장면의 물체만 보이게 합니다.
     const TextureHeap& textureHeap = resourceManager_.GetTextureHeap();
-    const bool isMeadowVisible =
-        lab.showMeadow && !lab.overdraw && lab_.GetShaderValues().debugView == 0;
+    const bool isMeadowVisible = IsMeadowVisible(lab);
     if (isMeadowVisible)
     {
         // 엔진의 그림자 카메라가 이번 Frame의 자리로 옮겨진 뒤에 초원의 값을 씁니다.
@@ -229,14 +255,25 @@ void D3D12Context::ApplyLabChanges()
 {
     const LabRenderState& lab = lab_.GetRenderState();
     const LabRequests requests = lab_.TakeRequests();
+    if (requests.moveCameraToFluid || requests.moveCameraOverFluid)
+    {
+        MoveCameraToFluid(requests.moveCameraOverFluid);
+    }
+
     const bool isSampleCountChanged =
         lab.sampleCount != sceneTarget_.GetSampleCount();
     const bool isShadowResolutionChanged =
         lab.shadowResolution != sceneRenderer_.GetShadowMap().GetResolution();
+    // 물을 다시 채우면 GPU가 아직 복사 중일 수 있는 Upload Buffer를 다시 씁니다.
+    const bool isFluidReloaded =
+        isFluidReady_ &&
+        (requests.resetFluid ||
+         static_cast<UINT>(fluidSimulation_.GetSceneKind()) != lab.fluidScene);
     if (!isSampleCountChanged &&
         !isShadowResolutionChanged &&
         !requests.clearPipelines &&
-        !requests.prebuildPipelines)
+        !requests.prebuildPipelines &&
+        !isFluidReloaded)
     {
         return;
     }
@@ -269,6 +306,11 @@ void D3D12Context::ApplyLabChanges()
         labReadings_.prebuildMilliseconds =
             sceneRenderer_.PrebuildPipelines(lab_.GetSupportedSampleCounts());
     }
+    if (isFluidReloaded &&
+        !fluidSimulation_.Load(static_cast<FluidSceneKind>(lab.fluidScene), lab.fluidFlowRate))
+    {
+        isFluidReady_ = false;
+    }
 }
 
 MeadowFrameInput D3D12Context::CreateMeadowInput(const LabRenderState& lab) const
@@ -287,7 +329,55 @@ MeadowFrameInput D3D12Context::CreateMeadowInput(const LabRenderState& lab) cons
     input.sampleCount = lab.sampleCount;
     input.renderTargetFormat = lab.GetSceneTargetFormat();
     input.isDepthSplit = lab.meadowDepthSplit;
+    if (IsFluidActive(lab))
+    {
+        input.fluid = fluidSimulation_.GetMeadowInput(lab.fluidParticleView);
+    }
     return input;
+}
+
+bool D3D12Context::IsMeadowVisible(const LabRenderState& lab) const
+{
+    return lab.showMeadow && !lab.overdraw && lab_.GetShaderValues().debugView == 0;
+}
+
+bool D3D12Context::IsFluidActive(const LabRenderState& lab) const
+{
+    return isFluidReady_ && lab.showFluid && IsMeadowVisible(lab);
+}
+
+void D3D12Context::MoveCameraToFluid(bool isWide)
+{
+    if (!isFluidReady_)
+    {
+        return;
+    }
+    // 구간 좌표(u, v)로 잡은 카메라 자리, 높이, 바라볼 자리입니다.
+    // 여울은 물가에서 돌다리를 비스듬히 보거나 구간 전체를 내려다보고,
+    // 벽 시험은 하류 벽 앞을 가까이 보거나, 벽에서 되돌아가는 단이 지나는 하류 쪽 절반을 옆에서 봅니다.
+    // 실험실 창이 화면의 오른쪽을 가리므로 벽은 화면 가운데에 오게 잡습니다.
+    struct View
+    {
+        float eyeU;
+        float eyeV;
+        float height;
+        float lookU;
+    };
+    const FluidScene& scene = fluidSimulation_.GetScene();
+    const bool isWallTest = scene.kind == FluidSceneKind::WallTest;
+    const View view = isWallTest
+        ? (isWide ? View{ 6.0f, 12.0f, 4.5f, 9.0f } : View{ 8.0f, 4.0f, 2.0f, 11.5f })
+        : (isWide ? View{ -9.0f, 9.5f, 7.5f, 0.5f } : View{ -3.0f, 6.5f, 2.8f, 1.0f });
+    const DirectX::XMFLOAT2 eye = scene.section.ToMeadow(view.eyeU, view.eyeV);
+    const DirectX::XMFLOAT2 look = scene.section.ToMeadow(view.lookU, 0.0f);
+    const float height = view.height;
+    const MeadowSpace& space = meadowRenderer_.GetSpace();
+    const DirectX::XMFLOAT3 position =
+        space.ToEnginePosition(DirectX::XMFLOAT3(eye.x, scene.drawHeight + height, eye.y));
+    const DirectX::XMFLOAT3 target =
+        space.ToEnginePosition(DirectX::XMFLOAT3(look.x, scene.drawHeight, look.y));
+    camera_.SetPosition(position.x, position.y, position.z);
+    camera_.SetTarget(target.x, target.y, target.z);
 }
 
 void D3D12Context::ShowShadowMapInLab()

@@ -13,4 +13,7 @@ public:
         ID3D12Resource* resource,
         D3D12_RESOURCE_STATES stateBefore,
         D3D12_RESOURCE_STATES stateAfter);
+
+    // 같은 UAV를 이어서 쓰는 두 Dispatch 사이에 둡니다. 앞 Dispatch가 다 쓴 뒤에 다음 Dispatch가 읽습니다.
+    static void Unordered(ID3D12GraphicsCommandList* commandList);
 };

@@ -39,7 +39,10 @@ cbuffer MeadowFrameBuffer : register(b0)
     // 실험실의 그림자 필터입니다. 0은 한 칸과만 견주고 1은 열여섯 자리의 평균(PCF)입니다.
     float engineShadowFilter;
     float2 wind;
-    float2 framePadding;
+    // 물 시뮬레이션 구간의 반 길이(u, v)입니다. 0이면 초원의 물을 비우는 구간이 없습니다.
+    float2 fluidHalfSize;
+    // 물 시뮬레이션 구간의 가운데(x, z)와 u 축 방향(x, z)입니다.
+    float4 fluidFrame;
 };
 
 // 그리기마다 바꾸는 값 8개입니다. Buffer 없이 Root Signature에 바로 담깁니다.
@@ -511,6 +514,66 @@ float4 PSSky(SkyOutput input) : SV_TARGET
 }
 
 // ---------------------------------------------------------------------------
+// 여울의 물 : Fluid.hlsl이 얕은 물 입자로 구한 수면 격자와 그 입자를 그립니다.
+// ---------------------------------------------------------------------------
+
+// Fluid.hlsl의 FluidSurfacePoint, FluidParticle과 배치가 같습니다.
+struct FluidSurfacePoint
+{
+    float elevation;
+    float depth;
+    float2 velocity;
+    float foam;
+    float bed;
+    float2 padding;
+};
+
+struct FluidParticle
+{
+    float2 position;
+    float2 velocity;
+    float depth;
+    float bed;
+    float foam;
+    float neighbors;
+};
+
+StructuredBuffer<FluidSurfacePoint> fluidSurface : register(t7);
+StructuredBuffer<FluidParticle> fluidParticles : register(t8);
+
+// 이보다 얕은 점은 마른 땅으로 봅니다.
+static const float FluidDryDepth = 0.003f;
+
+// 구간의 u 축과 v 축이 초원에서 가리키는 방향(x, z)입니다.
+float2 FluidAxisU()
+{
+    return fluidFrame.zw;
+}
+
+float2 FluidAxisV()
+{
+    return float2(-fluidFrame.w, fluidFrame.z);
+}
+
+float2 FluidToMeadow(float2 local)
+{
+    return fluidFrame.xy + local.x * FluidAxisU() + local.y * FluidAxisV();
+}
+
+float2 FluidToLocal(float2 xz)
+{
+    const float2 offset = xz - fluidFrame.xy;
+    return float2(dot(offset, FluidAxisU()), dot(offset, FluidAxisV()));
+}
+
+// 물 시뮬레이션이 그리는 구간 안인지입니다. 초원의 넓은 물은 이 안을 비웁니다.
+bool IsInFluidSection(float2 xz)
+{
+    const float2 local = FluidToLocal(xz);
+    return fluidHalfSize.x > 0.0f && all(abs(local) < fluidHalfSize);
+}
+
+// ---------------------------------------------------------------------------
 // 물 : 초원 전체를 덮는 수면 하나입니다. 땅이 수면보다 높은 곳은 버립니다.
 // ---------------------------------------------------------------------------
 
@@ -529,21 +592,10 @@ WaterOutput VSWater(uint vertexId : SV_VertexID)
     return output;
 }
 
-float4 PSWater(WaterOutput input) : SV_TARGET
+// 넓은 물의 색과 알파입니다. 물 시뮬레이션 구간의 양 끝도 이 색으로 이어집니다.
+float4 MeadowWaterColor(float3 worldPosition, float depth)
 {
-    const float3 worldPosition = input.worldPosition;
     const float2 xz = worldPosition.xz;
-    const float depth = waterLevel - GroundHeight(xz);
-    if (depth < 0.0f)
-    {
-        discard;
-    }
-    // 먼 패스는 가까운 패스가 그릴 물을 그리지 않습니다. 반투명한 물이 두 번 섞이면 띠가 보입니다.
-    if (dot(worldPosition - cameraPosition, cameraForward) < nearestWaterDistance)
-    {
-        discard;
-    }
-
     const float3 view = normalize(worldPosition - cameraPosition);
     const float2 q = xz * 0.35f + time * float2(0.10f, 0.05f);
     const float3 normal = normalize(float3(
@@ -570,8 +622,242 @@ float4 PSWater(WaterOutput input) : SV_TARGET
     // 물가의 밝은 선입니다.
     color = lerp(color, float3(0.86f, 0.9f, 0.84f), (1.0f - smoothstep(0.0f, 0.05f, depth)) * 0.55f);
     const float alpha = lerp(0.55f, 0.95f, smoothstep(0.0f, 0.5f, depth));
-    return ToTarget(Air(color, worldPosition), alpha);
+    return float4(Air(color, worldPosition), alpha);
 }
+
+float4 PSWater(WaterOutput input) : SV_TARGET
+{
+    const float3 worldPosition = input.worldPosition;
+    const float2 xz = worldPosition.xz;
+    const float depth = waterLevel - GroundHeight(xz);
+    if (depth < 0.0f)
+    {
+        discard;
+    }
+    // 먼 패스는 가까운 패스가 그릴 물을 그리지 않습니다. 반투명한 물이 두 번 섞이면 띠가 보입니다.
+    if (dot(worldPosition - cameraPosition, cameraForward) < nearestWaterDistance)
+    {
+        discard;
+    }
+    // 물 시뮬레이션이 그리는 구간은 비웁니다.
+    if (IsInFluidSection(xz))
+    {
+        discard;
+    }
+    const float4 water = MeadowWaterColor(worldPosition, depth);
+    return ToTarget(water.rgb, water.a);
+}
+
+// ---------------------------------------------------------------------------
+// 여울의 수면 : 격자의 점을 이어 그립니다. 점마다 깊이, 흐름, 거품을 Compute Shader가 채웠습니다.
+// 툰 렌더링에 맞춰 깊이와 빛, 거품을 몇 단계의 색으로 끊어 칠합니다.
+// ---------------------------------------------------------------------------
+
+struct FluidSurfaceOutput
+{
+    float4 position : SV_POSITION;
+    float3 worldPosition : POSITION;
+    float3 normal : NORMAL;
+    // 초원의 (x, z) 방향으로 흐르는 속도입니다.
+    float2 flow : FLOW;
+    float depth : DEPTH;
+    float foam : FOAM;
+    // 0은 구간 안, 1은 구간의 u 끝입니다. 1에 가까울수록 초원의 넓은 물과 같아집니다.
+    float edge : EDGE;
+};
+
+FluidSurfacePoint LoadFluidPoint(int2 cell, uint columns, uint rows)
+{
+    const int2 clamped = clamp(cell, int2(0, 0), int2((int)columns, (int)rows) - 1);
+    return fluidSurface[clamped.y * (int)columns + clamped.x];
+}
+
+// 마른 점은 가운데 점의 높이를 빌려, 물가에서 기울기가 바닥을 따라 꺾이지 않게 합니다.
+float FluidHeightOr(FluidSurfacePoint p, float fallback)
+{
+    return p.depth > FluidDryDepth ? p.elevation : fallback;
+}
+
+// draw0 = (열 수, 줄 수, 간격, 양 끝을 섞는 너비), draw1 = (구간 좌표의 시작 u, v, 그릴 때 더하는 높이, 구간의 u 길이)
+FluidSurfaceOutput VSFluidSurface(uint vertexId : SV_VertexID)
+{
+    const uint columns = (uint)draw0.x;
+    const uint rows = (uint)draw0.y;
+    const float spacing = draw0.z;
+    const float edgeFade = draw0.w;
+    const uint quad = vertexId / 6;
+    const float2 corner = QuadCorners[QuadIndices[vertexId % 6]] * 0.5f + 0.5f;
+    const int2 cell = int2(quad % (columns - 1), quad / (columns - 1)) + (int2)corner;
+    const FluidSurfacePoint p = LoadFluidPoint(cell, columns, rows);
+    const float2 local = draw1.xy + float2(cell) * spacing;
+    const float2 xz = FluidToMeadow(local);
+
+    const bool isWet = p.depth > FluidDryDepth;
+    const float height = isWet ? p.elevation : p.bed;
+    const float left = FluidHeightOr(LoadFluidPoint(cell - int2(1, 0), columns, rows), height);
+    const float right = FluidHeightOr(LoadFluidPoint(cell + int2(1, 0), columns, rows), height);
+    const float back = FluidHeightOr(LoadFluidPoint(cell - int2(0, 1), columns, rows), height);
+    const float front = FluidHeightOr(LoadFluidPoint(cell + int2(0, 1), columns, rows), height);
+    const float2 slope =
+        (right - left) / (2.0f * spacing) * FluidAxisU() +
+        (front - back) / (2.0f * spacing) * FluidAxisV();
+
+    // 구간의 u 끝으로 갈수록 초원의 수면 높이와 깊이로 바꿔, 구간 밖의 넓은 물과 이어 붙입니다.
+    float edge = 0.0f;
+    if (edgeFade > 0.0f)
+    {
+        const float halfLength = 0.5f * draw1.w;
+        edge = smoothstep(halfLength - edgeFade, halfLength, abs(local.x - (draw1.x + halfLength)));
+    }
+    // 마른 점은 바닥보다 조금 아래에 두고 깊이를 0보다 작게 줍니다. Pixel Shader가 깊이 0에서 물가를 자릅니다.
+    float depth = isWet ? p.depth : -0.02f;
+    float y = isWet ? p.elevation : p.bed - 0.02f;
+    if (edge > 0.0f)
+    {
+        const float meadowDepth = waterLevel - GroundHeight(xz);
+        depth = lerp(depth, meadowDepth, edge);
+        y = lerp(y, meadowDepth > 0.0f ? waterLevel : y, edge);
+    }
+
+    FluidSurfaceOutput output;
+    output.worldPosition = float3(xz.x, y + draw1.z, xz.y);
+    output.position = mul(float4(output.worldPosition, 1.0f), meadowToClip);
+    output.normal = normalize(float3(-slope.x * (1.0f - edge), 1.0f, -slope.y * (1.0f - edge)));
+    output.flow = (p.velocity.x * FluidAxisU() + p.velocity.y * FluidAxisV()) * (1.0f - edge);
+    output.depth = depth;
+    output.foam = p.foam * (1.0f - edge);
+    output.edge = edge;
+    return output;
+}
+
+// 흐름을 따라 떠내려가는 노이즈입니다. 두 겹을 반 박자 어긋나게 섞어, 한 겹이 너무 늘어나기 전에 다른 겹으로 넘깁니다(Flow Map).
+float FlowingNoise(float2 xz, float2 flow, float scale, float period)
+{
+    const float phase = frac(time / period);
+    const float other = frac(time / period + 0.5f);
+    const float weight = abs(phase * 2.0f - 1.0f);
+    const float first = ValueNoise((xz - flow * phase * period) * scale);
+    const float second = ValueNoise((xz - flow * other * period) * scale + 0.5f);
+    return lerp(first, second, weight);
+}
+
+float4 PSFluidSurface(FluidSurfaceOutput input) : SV_TARGET
+{
+    const float3 worldPosition = input.worldPosition;
+    const float depth = input.depth;
+    if (depth <= 0.0f)
+    {
+        discard;
+    }
+    // 먼 패스는 가까운 패스가 그릴 물을 그리지 않습니다.
+    if (dot(worldPosition - cameraPosition, cameraForward) < nearestWaterDistance)
+    {
+        discard;
+    }
+
+    const float2 xz = worldPosition.xz;
+    const float2 flow = input.flow;
+    const float speed = length(flow);
+
+    // 흐름을 따라 흘러가는 잔물결로 노멀을 살짝 흔듭니다.
+    const float rippleU = FlowingNoise(xz, flow, 1.7f, 1.6f);
+    const float rippleV = FlowingNoise(xz + 3.1f, flow, 1.7f, 1.6f);
+    const float3 normal = normalize(input.normal + float3(rippleU - 0.5f, 0.0f, rippleV - 0.5f) * 0.16f);
+    const float3 view = normalize(worldPosition - cameraPosition);
+    const float3 reflected = reflect(view, normal);
+
+    // 툰 셰이딩 : 깊이를 얕은 곳, 중간, 깊은 곳의 세 색으로 끊습니다.
+    const float3 shallowColor = float3(0.46f, 0.70f, 0.60f);
+    const float3 middleColor = float3(0.24f, 0.50f, 0.54f);
+    const float3 deepColor = float3(0.12f, 0.30f, 0.39f);
+    float3 color = lerp(shallowColor, middleColor, smoothstep(0.09f, 0.11f, depth));
+    color = lerp(color, deepColor, smoothstep(0.34f, 0.37f, depth));
+
+    // 해와 그림자도 두 단계로 끊습니다.
+    const float shadow = ShadowAt(worldPosition, 0.001f);
+    const float lit = smoothstep(0.45f, 0.55f, shadow);
+    color = Paint(color, lerp(0.3f, 0.6f, lit), 1.0f);
+
+    // 비스듬히 볼수록 하늘이 비칩니다. 이것도 두 단계로 끊습니다.
+    const float fresnel = pow(1.0f - max(dot(-view, normal), 0.0f), 4.0f);
+    const float3 sky = lerp(horizonColor, zenithColor, pow(max(reflected.y, 0.0f), 0.6f));
+    color = lerp(color, sky, lerp(0.22f, 0.5f, smoothstep(0.32f, 0.36f, fresnel)));
+
+    // 해가 비친 자리는 가장자리가 또렷한 흰 점으로 그립니다.
+    const float glint = smoothstep(0.986f, 0.99f, dot(reflected, sunDirection));
+    color = lerp(color, float3(1.0f, 0.99f, 0.94f), glint * lit);
+
+    // 빠른 물 위의 흰 줄무늬입니다. 흐름을 따라 길게 늘인 노이즈를 거품의 양으로 끊습니다.
+    const float2 along = speed > 1e-3f ? flow / speed : float2(1.0f, 0.0f);
+    const float2 stretched = float2(dot(xz, along) * 0.6f, dot(xz, float2(-along.y, along.x)) * 2.4f);
+    const float streak = FlowingNoise(stretched, float2(speed * 0.6f, 0.0f), 1.6f, 1.2f);
+    // 흐르는 물 위의 밝은 줄입니다. 늘인 노이즈의 높은 곳만 끊어 그려, 물이 어느 쪽으로 얼마나 빨리 가는지 보입니다.
+    const float lineMask = smoothstep(0.78f, 0.81f, streak) * smoothstep(0.2f, 0.55f, speed);
+    color = lerp(color, color * 1.2f + 0.07f, lineMask);
+
+    // 거품이 많을수록 줄무늬의 문턱을 낮춰 하얀 곳을 넓힙니다. 가장 많아도 20%는 물빛으로 남깁니다.
+    const float coverage = 0.8f * saturate(input.foam);
+    const float foamMask = smoothstep(0.98f - coverage, 1.02f - coverage, streak);
+    color = lerp(color, float3(0.92f, 0.97f, 0.96f), foamMask * 0.9f);
+
+    // 물가의 흰 선입니다.
+    const float shore = 1.0f - smoothstep(0.018f, 0.026f, depth);
+    color = lerp(color, float3(0.88f, 0.94f, 0.9f), shore * 0.8f);
+    const float alpha = max(lerp(0.62f, 0.94f, smoothstep(0.0f, 0.35f, depth)), max(foamMask, shore) * 0.9f);
+
+    float4 result = float4(Air(color, worldPosition), alpha);
+    if (input.edge > 0.0f)
+    {
+        result = lerp(result, MeadowWaterColor(worldPosition, depth), input.edge);
+    }
+    return ToTarget(result.rgb, result.a);
+}
+
+// ---------------------------------------------------------------------------
+// 여울의 입자 : 입자 하나를 카메라를 보는 작은 원으로 그립니다. 느린 입자는 파랗고 빠를수록 희며, 거품은 노랗습니다.
+// ---------------------------------------------------------------------------
+
+struct FluidParticleOutput
+{
+    float4 position : SV_POSITION;
+    float3 worldPosition : POSITION;
+    float2 corner : CORNER;
+    float3 color : COLOR;
+};
+
+// draw0 = (점의 반지름, 그릴 때 더하는 높이, 0, 0)
+FluidParticleOutput VSFluidParticle(uint vertexId : SV_VertexID, uint instanceId : SV_InstanceID)
+{
+    const FluidParticle particle = fluidParticles[instanceId];
+    const float2 corner = QuadCorners[QuadIndices[vertexId]];
+    const float2 xz = FluidToMeadow(particle.position);
+    const float3 center = float3(xz.x, particle.bed + particle.depth + draw0.y, xz.y);
+
+    FluidParticleOutput output;
+    output.worldPosition = center + (cameraRight * corner.x + cameraUp * corner.y) * draw0.x;
+    output.position = mul(float4(output.worldPosition, 1.0f), meadowToClip);
+    output.corner = corner;
+    const float speed = length(particle.velocity);
+    float3 color = lerp(float3(0.1f, 0.3f, 0.75f), float3(0.85f, 0.95f, 1.0f), saturate(speed / 1.2f));
+    output.color = lerp(color, float3(1.0f, 0.82f, 0.25f), saturate(particle.foam));
+    return output;
+}
+
+float4 PSFluidParticle(FluidParticleOutput input) : SV_TARGET
+{
+    const float reach = dot(input.corner, input.corner);
+    if (reach > 1.0f)
+    {
+        discard;
+    }
+    if (dot(input.worldPosition - cameraPosition, cameraForward) < nearestWaterDistance)
+    {
+        discard;
+    }
+    const float3 color = input.color * (0.7f + 0.3f * (1.0f - reach));
+    return ToTarget(Air(color, input.worldPosition), 1.0f);
+}
+
 
 // ---------------------------------------------------------------------------
 // 풀 : 풀잎 하나는 정점 9개, 삼각형 7개입니다. 인스턴스마다 자리와 모양이 다릅니다.

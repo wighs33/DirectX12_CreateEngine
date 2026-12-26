@@ -76,5 +76,8 @@ public:
     // 초원 밖 언덕과 산기슭을 덮는 둥근 나무 덩어리입니다.
     static void AddDistantForest(MeadowLeafList& leaves, int count);
     // 강가와 연못가의 바위, 흩어진 바위, 징검다리, 돌 언덕의 선돌과 제단입니다.
-    static void AddRocks(MeadowMeshBuilder& rocks);
+    // 징검다리 돌의 모양은 steppingStones에도 담습니다.
+    static void AddRocks(
+        MeadowMeshBuilder& rocks,
+        std::vector<MeadowRockDescription>& steppingStones);
 };

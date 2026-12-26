@@ -434,7 +434,9 @@ void MeadowPlants::AddDistantForest(MeadowLeafList& leaves, int count)
     }
 }
 
-void MeadowPlants::AddRocks(MeadowMeshBuilder& rocks)
+void MeadowPlants::AddRocks(
+    MeadowMeshBuilder& rocks,
+    std::vector<MeadowRockDescription>& steppingStones)
 {
     MeadowRandom random(99u);
 
@@ -533,6 +535,7 @@ void MeadowPlants::AddRocks(MeadowMeshBuilder& rocks)
         rock.amount = 0.15;
         rock.seed = random.Next() * 50.0;
         rock.yaw = random.Next() * 3.0;
+        steppingStones.push_back(rock);
         const MeadowShape shape = MeadowShapes::CreateRock(rock);
         const double cellSize = 1.6 + random.Next() * 0.8;
         const double kindSeed = random.Next();

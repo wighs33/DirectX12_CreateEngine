@@ -14,7 +14,7 @@ class GpuTimer final
 {
 public:
     // 한 Frame에 찍을 수 있는 시각의 수입니다.
-    static constexpr UINT MaxMarks = 8;
+    static constexpr UINT MaxMarks = 12;
 
     GpuTimer() = default;
     ~GpuTimer() = default;
