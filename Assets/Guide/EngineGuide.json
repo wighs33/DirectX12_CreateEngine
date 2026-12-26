@@ -5859,7 +5859,21 @@
                 { "hash": "669fe43", "title": "도감에 번외 단계 코드로 그린 초원 기록 추가", "cards": [] },
                 { "hash": "0e26b00", "title": "README 초원 설명의 '구운'을 '베이크한'으로 고치기", "cards": [] },
                 { "hash": "994ebe7", "title": "도감 초원 글의 '구워'를 '베이크'로 고치고 번외 단계에 커밋 두 개 더하기", "cards": [] },
-                { "hash": "f2a5662", "title": "실험실 설명의 '면접 질문'을 '질문과 답'으로 고치기", "cards": [] }
+                { "hash": "f2a5662", "title": "실험실 설명의 '면접 질문'을 '질문과 답'으로 고치기", "cards": [] },
+                { "hash": "125b724", "title": "도감 번외 단계에 커밋 두 개 더하기", "cards": [] }
+            ]
+        },
+        {
+            "id": "stage-water",
+            "name": "번외 여울의 얕은 물",
+            "date": "2026.12.26",
+            "made": "초원의 여울에서 강을 따라 16m, 가로 10m 구간의 물을 GPU에서 움직이는 얕은 물 시뮬레이션을 만들었습니다. 물을 같은 부피(1.57L)의 입자 18,835개로 나누고, 이웃 입자의 부피로 깊이를 세어 압력, 인공 점성, 바닥의 기울기와 마찰로 움직입니다. 걸음마다 입자를 칸 순서로 늘어세워 주변 3×3칸만 이웃으로 보고, 0.125m 격자에 채운 수면을 가까운 초원 패스가 툰 렌더링으로 그립니다. 답을 식으로 아는 벽 시험 장면을 함께 두고, 실험실에 Simulation 묶음과 물음표 네 개를 더했습니다.",
+            "learned": "SPH의 커널 합(Wendland C2)과 얕은 물 방정식의 압력(-g V Σ∇W), 쌍마다 같은 힘으로 지키는 운동량 보존, Monaghan 인공 점성, Symplectic Euler와 암시적으로 푼 끌어당기는 힘, GPU Counting Sort(InterlockedAdd, Hillis-Steele Prefix Sum, Scatter), Group Shared Memory 타일, 이어 붙인 경계와 벽에 비친 입자, 오차 확산으로 처음 입자 놓기, Height Field 수면과 Flow Map 노이즈, 단(Bore)의 질량과 운동량 보존으로 결과 확인하기",
+            "checked": "1280×720, MSAA 4배(Radeon RX 7600)에서 여울의 한 걸음은 Grid 0.39~0.49 ms, All pairs 4.36~4.76 ms로 약 10배 차이였고, GPU 프레임 2.37 ms 가운데 물 시뮬레이션이 0.49 ms였습니다. 벽 시험(깊이 0.46m, 2m/s)은 2.5초에 벽 앞 깊이 0.9641m로 이론 0.9639m와 0.02% 차이였고, 단이 상류 끝에 닿은 뒤(약 5.8초) 물이 빠지는 것도 그래프로 보았습니다. Debug와 Release 빌드에 경고가 없고, Debug에서 모든 스위치를 바꿔 봐도 D3D12 디버그 메시지가 없었습니다. 실험실 창이 화면 오른쪽을 가리므로 Go to water와 Overview의 카메라를 물이 가운데에 오게 맞췄고, 네 물음표가 질문과 답이 있는 기능 페이지를 여는 것을 화면에서 확인했습니다.",
+            "commits": [
+                { "hash": "a291181", "title": "여울에 얕은 물 시뮬레이션 추가", "cards": ["fluid-particle","fluid-switch","fluid-section","fluid-bed","fluid-seeder","fluid-scene","fluid-simulation","fluid-pipelines","fluid-shader"] },
+                { "hash": "07e1a07", "title": "도감에 얕은 물 카드 9장과 질문과 답 추가", "cards": [] },
+                { "hash": "90fcdad", "title": "README에 얕은 물 시뮬레이션과 번외 단계 넣기", "cards": [] }
             ]
         }
     ]
